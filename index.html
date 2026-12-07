@@ -227,6 +227,13 @@ main.fill{display:flex;flex-direction:column;padding-bottom:12px;height:calc(100
 .lsitem .vi{color:var(--muted);font-size:14px}
 .lsitem .ex{font-size:17px;margin-top:2px}
 .lsitem.cur{background:var(--tc-bg);border-left-color:var(--tc)}
+/* Listen: kiểu nghe phản xạ (EN → VI / VI → EN) thì nghĩa tiếng Việt cũng to như từ; hàng tốc độ / khoảng nghỉ */
+.plist.ls-ev .vi,.plist.ls-ve .vi{font-size:18px;color:var(--text)}
+.lsset{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.lsset label{display:flex;align-items:center;gap:6px;margin:0}
+.pl .seg{margin:0 0 8px}
+/* Study: 2 hàng nút chọn (cách học / bộ thẻ) */
+.opts + .opts{margin-top:8px}
 /* Mỗi câu thoại: ảnh đại diện + bong bóng. THAI bên trái, TRANG bên phải. Câu đang đọc: ảnh phóng to */
 .lnrow{display:flex;align-items:flex-end;gap:8px;margin:12px 10px;cursor:pointer}
 .lnrow.R{flex-direction:row-reverse}
@@ -383,6 +390,23 @@ html.fx-on .tile:nth-child(3)::after{animation-delay:.5s}
 /* Sao nhỏ (Galaxy): mỗi lớp .stars vẽ nhiều chấm bằng box-shadow, cả lớp mờ / sáng cùng lúc (ít lớp chuyển động → nhẹ máy) */
 #fx .stars{position:absolute;left:0;top:0;width:2px;height:2px;border-radius:50%;animation:tw2 var(--d) ease-in-out infinite alternate}
 @keyframes tw2{from{opacity:.2}to{opacity:1}}
+/* ===== Study (thẻ lật): nút to, mỗi nút 1 màu cho vui mắt. Đặt sau phần mẫu màu để không bị nền kính mờ đè lên ===== */
+.pbar{height:6px;border-radius:3px;background:var(--line);margin:6px 0 0;overflow:hidden}
+.pbar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#22c55e,#06b6d4,#8b5cf6);transition:width .3s}
+html .card.ask{background:radial-gradient(circle at 50% 38%,var(--tc-bg) 0,var(--card) 70%)}
+.sayb.big{width:104px;height:104px;font-size:44px;color:#fff;background:linear-gradient(135deg,var(--tc),var(--pri));box-shadow:0 6px 18px rgba(0,0,0,.18);animation:pulse 1.2s ease-out 2}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(99,102,241,.45),0 6px 18px rgba(0,0,0,.18)}100%{box-shadow:0 0 0 22px rgba(99,102,241,0),0 6px 18px rgba(0,0,0,.18)}}
+.replay{margin-top:8px;font-size:13px;font-weight:600;color:var(--tc-d)}
+.stb,.stb2{gap:8px}
+.stb .btn{min-height:56px;font-size:17px;border:0;border-radius:16px;color:#fff;white-space:nowrap;padding:10px 8px;box-shadow:0 3px 10px rgba(0,0,0,.12)}
+.stb2 .btn{min-height:48px;font-size:16px;border-radius:14px}
+html #app .row.stb .btn.hear{background:linear-gradient(135deg,#fbbf24,#f97316)}
+html #app .row.stb .btn.word{background:linear-gradient(135deg,#38bdf8,#2563eb)}
+html #app .row.stb .btn.exb{background:linear-gradient(135deg,#c084fc,#7c3aed)}
+.stb .btn.go{flex:1.3;font-size:18px}
+html #app .row.stb2 .btn.lrn{border:2px solid #22c55e;color:#16a34a}
+html #app .row.stb2 .btn.lrn.on{background:linear-gradient(135deg,#4ade80,#16a34a);border-color:#16a34a;color:#fff}
+.stb .btn:active,.stb2 .btn:active{transform:scale(.97)}
 </style>
 </head>
 <body>
@@ -1326,12 +1350,31 @@ function voiceFor(kind) {
 }
 function makeUtter(text, kind, rate) {
   const u = new SpeechSynthesisUtterance(text);
+  if (kind === 'VI') { // nghĩa tiếng Việt: giọng tiếng Việt có sẵn trên máy
+    const vv = viVoice();
+    u.lang = vv ? vv.lang : 'vi-VN';
+    if (vv) u.voice = vv;
+    u.rate = rate;
+    return u;
+  }
   const { v, pitch } = voiceFor(kind);
   u.lang = v ? v.lang : 'en-US';
   if (v) u.voice = v;
   u.pitch = pitch;
   u.rate = rate;
   return u;
+}
+// Giọng tiếng Việt có sẵn trên máy (iPhone thường có giọng "Linh"). Không có thì trả về null.
+function viVoice() {
+  if (!('speechSynthesis' in window)) return null;
+  return speechSynthesis.getVoices().find(v => /^vi[-_]/i.test(v.lang)) || null;
+}
+// Đọc nghĩa tiếng Việt. Máy không có giọng tiếng Việt thì báo (thẻ vẫn lật ra xem được).
+function speakVi(text, rate) {
+  if (!('speechSynthesis' in window)) { toast('Speech is not supported on this device'); return; }
+  if (!viVoice()) { toast('No Vietnamese voice on this device'); return; }
+  speechSynthesis.cancel();
+  speechSynthesis.speak(makeUtter(text, 'VI', rate || 0.9));
 }
 function speak(text, kind) {
   if (!('speechSynthesis' in window)) { toast('Speech is not supported on this device'); return; }
@@ -2088,9 +2131,12 @@ function renderStudy(t, sub) {
   const opts = `${stModeHtml()}
     <div class="opts">
       <button class="chip" data-o="dir">${opt.dir === 'en' ? 'EN → Meaning' : 'Meaning → EN'}</button>
+      <button class="chip ${opt.stAudio ? 'on' : ''}" data-o="stAudio">🔊 Listen first</button>
+      ${words.some(w => w.ex) ? `<button class="chip ${opt.stEx ? 'on' : ''}" data-o="stEx">Example</button>` : ''}
+    </div>
+    <div class="opts">
       <button class="chip ${opt.shuffle ? 'on' : ''}" data-o="shuffle">Shuffle</button>
       <button class="chip ${opt.onlyNew ? 'on' : ''}" data-o="onlyNew">Not learned only</button>
-      ${words.some(w => w.ex) ? `<button class="chip ${opt.stEx ? 'on' : ''}" data-o="stEx">Example</button>` : ''}
     </div>`;
   const n = st.ids.length;
   let body;
@@ -2108,35 +2154,61 @@ function renderStudy(t, sub) {
       (w.type ? `<div>${typeTagHtml(w)}</div>` : '') + verbFormsHtml(w, 'div') +
       (opt.stEx && w.ex ? `<div class="cex" data-hl="${esc(w.ex)}">${hlHtml(w.ex)}</div>` : '');
     const viSide = `<div class="mid">${esc(w.vi)}</div>` + (opt.stEx && w.exvi ? `<div class="cex">${esc(w.exvi)}</div>` : '');
+    // 🔊 Listen first: mặt trước chỉ có nút loa, tự đọc 1 lần khi sang thẻ mới (EN → Meaning: đọc từ tiếng Anh;
+    // Meaning → EN: đọc nghĩa tiếng Việt). Lật ra thì hiện cả từ lẫn nghĩa. Nút Next ▶ khi chưa lật thành "Show ▶".
+    const listen = !!opt.stAudio;
+    const viFirst = opt.dir !== 'en';
     const showEn = (opt.dir === 'en') !== st.flip; // chưa lật: mặt theo chiều học; đã lật: mặt còn lại
+    const face = !listen ? (showEn ? enSide : viSide)
+      : st.flip ? (viFirst ? viSide + `<div style="margin-top:12px">${enSide}</div>` : enSide + `<div class="mid" style="margin-top:12px">${esc(w.vi)}</div>` +
+          (opt.stEx && w.exvi ? `<div class="cex">${esc(w.exvi)}</div>` : ''))
+      : `<button class="sayb big" id="sayQ" aria-label="Listen again">🔊</button><div class="replay">Tap to replay</div>`;
+    const ask = listen && !st.flip; // Listen first, thẻ chưa lật
+    // Nút to, mỗi nút 1 màu: hàng 1 là nút hay bấm (nghe / lật / sang từ), hàng 2 là ◀ Prev và ○ Learned.
+    // Chưa lật (Listen first): 🔊 Hear answer (nghe đáp án, không lật) + Show ▶. Đã lật / không Listen first: 🔊 Word + 🔈 Example + Next ▶.
     body = `
       <p class="prog">${st.i + 1} / ${n}</p>
-      <div class="card ${st.flip ? 'isback' : ''} ${st.anim ? 'turn' : ''}" id="card">
-        ${showEn ? enSide : viSide}
-        <div class="hint">${st.flip ? 'Tap to flip back' : 'Tap the card to flip'}</div>
+      <div class="pbar"><i style="width:${Math.round((st.i + 1) / n * 100)}%"></i></div>
+      <div class="card ${st.flip ? 'isback' : ''} ${st.anim ? 'turn' : ''} ${ask ? 'ask' : ''}" id="card">
+        ${face}
+        <div class="hint">${st.flip ? 'Tap to flip back' : listen ? (viFirst ? 'Say it in English, then tap to check' : 'Guess the meaning, then tap to check') : 'Tap the card to flip'}</div>
       </div>
-      <div class="row row3">
-        <button class="btn grow" id="say">🔊 Word</button>
-        ${w.ex ? '<button class="btn grow" id="sayEx">🔈 Example</button>' : ''}
-        <button class="btn grow ${w.learned ? 'primary' : ''}" id="learn">${w.learned ? '✓ Learned' : '○ Learned'}</button>
+      <div class="row stb">
+        ${ask
+          ? '<button class="btn grow hear" id="hear">🔊 Hear answer</button>'
+          : `<button class="btn grow word" id="say">🔊 Word</button>${w.ex ? '<button class="btn grow exb" id="sayEx">🔈 Example</button>' : ''}`}
+        <button class="btn grow primary go" id="next">${ask ? 'Show ▶' : 'Next ▶'}</button>
       </div>
-      <div class="row">
+      <div class="row stb2">
         <button class="btn grow" id="prev" ${st.i ? '' : 'disabled'}>◀ Prev</button>
-        <button class="btn grow primary" id="next">Next ▶</button>
+        <button class="btn grow lrn ${w.learned ? 'on' : ''}" id="learn">${w.learned ? '✓ Learned' : '○ Learned'}</button>
       </div>
       <p class="muted" style="text-align:center">Swipe left / right on the card to change words</p>`;
     setTimeout(() => {
       const card = $('#card');
+      const flip = () => {
+        st.flip = !st.flip;
+        st.anim = true; // hiệu ứng lật khi vẽ lại thẻ
+        renderStudy(t, sub);
+        st.anim = false;
+      };
+      const fwd = () => { // Next ▶ / vuốt sang trái
+        if (!(listen && !st.flip)) { go(1); return; }
+        flip();
+        if (viFirst) speak(w.en); // nghe tiếng Việt → lật ra thì đọc từ tiếng Anh để nghe phát âm
+      };
+      const sayQ = () => viFirst ? speakVi(w.vi) : speak(w.en);
+      if (listen && !st.flip) {
+        $('#sayQ').onclick = e => { e.stopPropagation(); sayQ(); };
+        if (st.said !== w.id) { st.said = w.id; sayQ(); } // tự đọc 1 lần khi sang thẻ mới
+      }
       card.onclick = e => {
         const nt = e.target.closest('.nt'); // chạm chữ đỏ: xem nghĩa, không lật thẻ
         if (nt) { showNote(nt.dataset.nt); return; }
         const tw = tapWord(e); // chạm 1 từ trong câu ví dụ: đọc và xem nghĩa, không lật thẻ
         if (tw) { showWord(tw); return; }
         if (String(window.getSelection() || '').trim()) return; // đang bôi đen chữ: không lật thẻ
-        st.flip = !st.flip;
-        st.anim = true; // hiệu ứng lật khi vẽ lại thẻ
-        renderStudy(t, sub);
-        st.anim = false;
+        if (listen && !st.flip) fwd(); else flip();
       };
       let x0 = null;
       card.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
@@ -2144,14 +2216,17 @@ function renderStudy(t, sub) {
         if (x0 == null) return;
         const dx = e.changedTouches[0].clientX - x0;
         x0 = null;
-        if (dx < -50) go(1);
+        if (dx < -50) fwd();
         else if (dx > 50 && st.i > 0) go(-1);
       });
-      $('#say').onclick = () => speak(w.en);
-      if (w.ex) $('#sayEx').onclick = () => speak(w.ex);
+      if (ask) $('#hear').onclick = () => viFirst ? speak(w.en) : speakVi(w.vi); // nghe đáp án, không lật thẻ
+      else {
+        $('#say').onclick = () => speak(w.en);
+        if (w.ex) $('#sayEx').onclick = () => speak(w.ex);
+      }
       $('#learn').onclick = () => { w.learned = !w.learned; save(); renderStudy(t, sub); };
       $('#prev').onclick = () => go(-1);
-      $('#next').onclick = () => go(1);
+      $('#next').onclick = fwd;
     });
   }
   app.className = tcClass(t);
@@ -2160,7 +2235,7 @@ function renderStudy(t, sub) {
     const k = b.dataset.o;
     opt[k] = k === 'dir' ? (opt.dir === 'en' ? 'vi' : 'en') : !opt[k];
     saveOpt();
-    if (k === 'dir') st.flip = false;
+    if (k === 'dir' || k === 'stAudio') { st.flip = false; st.said = null; }
     else if (k !== 'stEx') buildDeck(words, box.id); // ẩn / hiện câu ví dụ thì giữ nguyên thẻ đang học
     renderStudy(t, sub);
   });
@@ -3094,8 +3169,10 @@ function renderListen(scope) {
     pl = { kind: 'l', key: scope, items, i: 0, playing: false, done: false, resume: false, token: 0, run: runVocab };
   }
   const n = pl.items.length;
+  const m = opt.lsMode || 'ex'; // ex: từ + câu ví dụ | ev: tiếng Anh → tiếng Việt | ve: tiếng Việt → tiếng Anh
   let last = null;
   app.className = 'fill pl';
+  // Bố cục nút chọn: 1) chủ đề  2) kiểu nghe  3) tốc độ, khoảng nghỉ (kiểu phản xạ) / dịch câu ví dụ (kiểu từ + câu)
   app.innerHTML = `
     <div class="row plopts">
       <select id="lsScope" class="grow" aria-label="Topics">
@@ -3107,29 +3184,49 @@ function renderListen(scope) {
             </optgroup>`
           : `<option value="${t.id}" ${t.id === scope ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}
       </select>
-      <select id="lsRate" aria-label="Speed">
-        ${[0.7, 0.9, 1].map(r => `<option value="${r}" ${r === opt.lsRate ? 'selected' : ''}>${r.toFixed(1)}x</option>`).join('')}
-      </select>
     </div>
-    <div class="plist" id="plist">${n ? pl.items.map((it, k) => {
+    <div class="seg">${[['ex', 'Word + ex.'], ['ev', 'EN → VI'], ['ve', 'VI → EN']].map(([k, l]) =>
+      `<button class="${m === k ? 'on' : ''}" data-lm="${k}">${l}</button>`).join('')}</div>
+    <div class="lsset">
+      <label>Speed <select id="lsRate">
+        ${[0.7, 0.9, 1].map(r => `<option value="${r}" ${r === opt.lsRate ? 'selected' : ''}>${r.toFixed(1)}x</option>`).join('')}
+      </select></label>
+      ${m === 'ex'
+        ? (pl.items.some(it => it.w.exvi) ? exviChipHtml() : '')
+        : `<label>Pause <select id="lsGap">${[1, 2, 3].map(s => `<option value="${s}" ${s === (opt.lsGap || 2) ? 'selected' : ''}>${s} s</option>`).join('')}</select></label>`}
+    </div>
+    <div class="plist ls-${m}" id="plist">${n ? pl.items.map((it, k) => {
       const head = it.tid !== last ? `<div class="lshead ${it.tc}">${esc(it.tname)}</div>` : '';
       last = it.tid;
       return head + `<div class="lsitem ${it.tc}" data-k="${k}">
-        ${partHtml('en', it.w.en)}
-        <div class="vi">${esc(it.w.vi)}</div>
-        ${it.w.ex ? partHtml('ex', it.w.ex) : ''}
-        ${it.w.exvi ? `<div class="exvi">${esc(it.w.exvi)}</div>` : ''}
+        ${m === 've' ? partHtml('vi', it.w.vi) + partHtml('en', it.w.en)
+          : partHtml('en', it.w.en) + (m === 'ev' ? partHtml('vi', it.w.vi) : `<div class="vi">${esc(it.w.vi)}</div>`)}
+        ${m === 'ex' && it.w.ex ? partHtml('ex', it.w.ex) : ''}
+        ${m === 'ex' && it.w.exvi ? `<div class="exvi">${esc(it.w.exvi)}</div>` : ''}
       </div>`;
     }).join('') : '<p class="empty">No words to listen to.</p>'}</div>
     ${plBarHtml(n)}`;
-  if (pl.items.some(it => it.w.exvi)) $('.plopts').insertAdjacentHTML('afterend', `<div class="opts">${exviChipHtml()}</div>`);
   bindExviChip();
   $('#lsScope').onchange = e => { location.hash = e.target.value ? 'l/' + e.target.value : 'l'; };
   $('#lsRate').onchange = e => { opt.lsRate = parseFloat(e.target.value); saveOpt(); };
+  const gap = $('#lsGap');
+  if (gap) gap.onchange = e => { opt.lsGap = +e.target.value; saveOpt(); };
+  // Đổi kiểu nghe: dừng đọc, giữ vị trí đang nghe
+  app.querySelectorAll('[data-lm]').forEach(b => b.onclick = () => {
+    if (opt.lsMode === b.dataset.lm || (!opt.lsMode && b.dataset.lm === 'ex')) return;
+    opt.lsMode = b.dataset.lm;
+    saveOpt();
+    if (pl.playing) plStop();
+    renderListen(scope);
+  });
   plBind();
 }
 
+// Word + example: từ → 1 giây → câu ví dụ → 3 giây → từ sau.
+// EN → VI / VI → EN (tập phản xạ): tiếng thứ nhất → nghỉ → tiếng thứ hai → nghỉ → từ sau (nghỉ 1 / 2 / 3 giây, không đọc câu ví dụ).
 async function runVocab(k, ok) {
+  const m = opt.lsMode || 'ex', gap = (opt.lsGap || 2) * 1000;
+  if (m !== 'ex' && !viVoice()) toast('No Vietnamese voice on this device');
   for (let i = k; i < pl.items.length; i++) {
     const it = pl.items[i];
     if (i > k && pl.items[i - 1].tid !== it.tid) {
@@ -3139,6 +3236,15 @@ async function runVocab(k, ok) {
     plSetCur(i, true);
     plUpdate();
     const row = plRow(i);
+    if (m !== 'ex') {
+      const en = () => sayInto(row && row.querySelector('[data-c="en"]'), it.w.en, 'V', opt.lsRate, ok);
+      const vi = () => sayInto(row && row.querySelector('[data-c="vi"]'), it.w.vi, 'VI', opt.lsRate, ok);
+      if (!await (m === 'ev' ? en() : vi())) return false;
+      if (!await waitFor(gap, ok)) return false;
+      if (!await (m === 'ev' ? vi() : en())) return false;
+      if (i < pl.items.length - 1 && !await waitFor(gap, ok)) return false;
+      continue;
+    }
     if (!await sayInto(row && row.querySelector('[data-c="en"]'), it.w.en, 'V', opt.lsRate, ok)) return false;
     if (it.w.ex) {
       if (!await waitFor(1000, ok)) return false;
