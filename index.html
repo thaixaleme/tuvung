@@ -231,6 +231,7 @@ main.fill{display:flex;flex-direction:column;padding-bottom:12px;height:calc(100
 .plist.ls-ev .vi,.plist.ls-ve .vi{font-size:18px;color:var(--text)}
 .lsset{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
 .lsset label{display:flex;align-items:center;gap:6px;margin:0}
+.lstn{display:block;font-size:11px;color:var(--muted)}
 .pl .seg{margin:0 0 8px}
 /* Study: 2 hàng nút chọn (cách học / bộ thẻ) */
 .opts + .opts{margin-top:8px}
@@ -3155,7 +3156,8 @@ document.addEventListener('visibilitychange', () => {
 function renderListen(scope) {
   const [tid, sid] = scope ? scope.split('/') : [];
   setBar('Listen', scope ? 't/' + scope : 'v', []);
-  if (!pl || pl.kind !== 'l' || pl.key !== scope) {
+  const shuf = !!opt.lsShuffle;
+  if (!pl || pl.kind !== 'l' || pl.key !== scope || pl.shuf !== shuf) {
     if (pl) plStop();
     const items = [];
     db.topics.filter(t => !tid || t.id === tid).forEach(t => {
@@ -3166,7 +3168,12 @@ function renderListen(scope) {
         g.words.forEach(w => items.push({ tid: g.id, tname: g.name, tc: tcClass(t), w }));
       });
     });
-    pl = { kind: 'l', key: scope, items, i: 0, playing: false, done: false, resume: false, token: 0, run: runVocab };
+    // Shuffle: xáo trộn thứ tự (dùng cho mọi kiểu nghe). Các chủ đề trộn lẫn nên bỏ dòng tên chủ đề và tiếng "ting".
+    if (shuf) for (let i = items.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [items[i], items[j]] = [items[j], items[i]];
+    }
+    pl = { kind: 'l', key: scope, shuf, items, i: 0, playing: false, done: false, resume: false, token: 0, run: runVocab };
   }
   const n = pl.items.length;
   const m = opt.lsMode || 'ex'; // ex: từ + câu ví dụ | ev: tiếng Anh → tiếng Việt | ve: tiếng Việt → tiếng Anh
@@ -3191,14 +3198,16 @@ function renderListen(scope) {
       <label>Speed <select id="lsRate">
         ${[0.7, 0.9, 1].map(r => `<option value="${r}" ${r === opt.lsRate ? 'selected' : ''}>${r.toFixed(1)}x</option>`).join('')}
       </select></label>
+      <button class="chip ${shuf ? 'on' : ''}" id="lsShuf">Shuffle</button>
       ${m === 'ex'
         ? (pl.items.some(it => it.w.exvi) ? exviChipHtml() : '')
         : `<label>Pause <select id="lsGap">${[1, 2, 3].map(s => `<option value="${s}" ${s === (opt.lsGap || 2) ? 'selected' : ''}>${s} s</option>`).join('')}</select></label>`}
     </div>
     <div class="plist ls-${m}" id="plist">${n ? pl.items.map((it, k) => {
-      const head = it.tid !== last ? `<div class="lshead ${it.tc}">${esc(it.tname)}</div>` : '';
+      const head = !shuf && it.tid !== last ? `<div class="lshead ${it.tc}">${esc(it.tname)}</div>` : '';
       last = it.tid;
       return head + `<div class="lsitem ${it.tc}" data-k="${k}">
+        ${shuf ? `<small class="lstn">${esc(it.tname)}</small>` : ''}
         ${m === 've' ? partHtml('vi', it.w.vi) + partHtml('en', it.w.en)
           : partHtml('en', it.w.en) + (m === 'ev' ? partHtml('vi', it.w.vi) : `<div class="vi">${esc(it.w.vi)}</div>`)}
         ${m === 'ex' && it.w.ex ? partHtml('ex', it.w.ex) : ''}
@@ -3211,6 +3220,13 @@ function renderListen(scope) {
   $('#lsRate').onchange = e => { opt.lsRate = parseFloat(e.target.value); saveOpt(); };
   const gap = $('#lsGap');
   if (gap) gap.onchange = e => { opt.lsGap = +e.target.value; saveOpt(); };
+  // Bật / tắt Shuffle: dừng đọc, xếp lại danh sách (bật lại thì xáo thứ tự mới), nghe lại từ đầu
+  $('#lsShuf').onclick = () => {
+    opt.lsShuffle = !opt.lsShuffle;
+    saveOpt();
+    if (pl.playing) plStop();
+    renderListen(scope);
+  };
   // Đổi kiểu nghe: dừng đọc, giữ vị trí đang nghe
   app.querySelectorAll('[data-lm]').forEach(b => b.onclick = () => {
     if (opt.lsMode === b.dataset.lm || (!opt.lsMode && b.dataset.lm === 'ex')) return;
@@ -3229,7 +3245,7 @@ async function runVocab(k, ok) {
   if (m !== 'ex' && !viVoice()) toast('No Vietnamese voice on this device');
   for (let i = k; i < pl.items.length; i++) {
     const it = pl.items[i];
-    if (i > k && pl.items[i - 1].tid !== it.tid) {
+    if (i > k && !pl.shuf && pl.items[i - 1].tid !== it.tid) { // xáo trộn thì không kêu "ting"
       ding();
       if (!await waitFor(800, ok)) return false;
     }
