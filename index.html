@@ -1378,6 +1378,8 @@ function speakVi(text, rate) {
   speechSynthesis.speak(makeUtter(text, 'VI', rate || 0.9));
 }
 function speak(text, kind) {
+  if (kkOn()) { kkSpeak(text, kind || 'V', 0.9); return; } // giọng AI Kokoro (tiếng Anh)
+  kkStop();
   if (!('speechSynthesis' in window)) { toast('Speech is not supported on this device'); return; }
   speechSynthesis.cancel();
   speechSynthesis.speak(makeUtter(text, kind || 'V', 0.9));
@@ -1422,6 +1424,145 @@ function ding() {
   o.connect(g).connect(actx.destination);
   o.start(t);
   o.stop(t + 0.65);
+}
+
+// ===== Giọng AI Kokoro (thư viện kokoro-js, chạy ngay trong máy) =====
+// Bật ở Settings → AI voice. Lần đầu tải thư viện + mô hình (bản nén q8), trình duyệt tự lưu lại để lần sau dùng offline.
+// Kokoro tự đọc câu (tự đoán phiên âm). Chỉ có tiếng Anh: tiếng Việt vẫn dùng giọng của máy.
+// Âm thanh đã tạo được lưu trong IndexedDB (khóa: giọng|tốc độ|câu) → lần sau phát ngay, không tạo lại.
+// Chưa tải xong / bị lỗi: dùng giọng của máy như cũ.
+const KK_LIB = 'https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js';
+const KK_MODEL = 'onnx-community/Kokoro-82M-v1.0-ONNX';
+// Giọng Mỹ có điểm chất lượng tốt (theo bảng xếp hạng của thư viện) + 1 giọng Anh
+const KK_VOICES = [['af_heart', 'Heart (female)'], ['af_bella', 'Bella (female)'], ['af_nicole', 'Nicole (female)'],
+  ['af_sarah', 'Sarah (female)'], ['am_michael', 'Michael (male)'], ['am_fenrir', 'Fenrir (male)'], ['am_puck', 'Puck (male)'],
+  ['bf_emma', 'Emma (British female)']];
+const KK_DEFAULT = { V: 'af_heart', T: 'am_michael', R: 'af_bella' };
+let kk = null;          // mô hình đã nạp
+let kkState = 'off';    // off | loading | ready | error
+let kkPct = 0, kkErr = '';
+function kkOn() { return !!opt.kokoro && kkState === 'ready'; }
+function kkVoice(kind) { return { V: opt.kVoiceV, T: opt.kVoiceT, R: opt.kVoiceR }[kind] || KK_DEFAULT[kind] || 'af_heart'; }
+function kkStatText() {
+  return { off: 'Not loaded', loading: `Loading model… ${kkPct}%`, ready: 'Ready ✓', error: 'Could not load: ' + kkErr }[kkState];
+}
+function kkRefresh() { const el = $('#kkStat'); if (el) el.textContent = kkStatText(); }
+
+async function kkLoad() {
+  if (kk || kkState === 'loading') return;
+  kkState = 'loading'; kkPct = 0; kkRefresh();
+  try {
+    const { KokoroTTS } = await import(KK_LIB);
+    const files = {};
+    kk = await KokoroTTS.from_pretrained(KK_MODEL, {
+      dtype: 'q8', device: 'wasm',
+      progress_callback: p => { // % tải của tất cả file mô hình
+        if (p.status !== 'progress' || !p.total) return;
+        files[p.file] = [p.loaded, p.total];
+        const v = Object.values(files);
+        kkPct = Math.round(v.reduce((s, x) => s + x[0], 0) / v.reduce((s, x) => s + x[1], 0) * 100);
+        kkRefresh();
+      }
+    });
+    kkState = 'ready';
+  } catch (e) {
+    kk = null; kkState = 'error'; kkErr = String((e && e.message) || e);
+  }
+  kkRefresh();
+}
+
+// Bộ nhớ âm thanh đã tạo (IndexedDB 'myel-kokoro'): {sr: tần số mẫu, pcm: Int16Array}
+let kkDbP = null;
+function kkDb() {
+  return kkDbP = kkDbP || new Promise((res, rej) => {
+    const r = indexedDB.open('myel-kokoro', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('a');
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+async function kkGet(key) {
+  try {
+    const d = await kkDb();
+    return await new Promise(res => {
+      const q = d.transaction('a').objectStore('a').get(key);
+      q.onsuccess = () => res(q.result || null);
+      q.onerror = () => res(null);
+    });
+  } catch (e) { return null; }
+}
+async function kkPut(key, val) {
+  try { (await kkDb()).transaction('a', 'readwrite').objectStore('a').put(val, key); } catch (e) {}
+}
+async function kkClear() {
+  try { if (kkDbP) (await kkDbP).close(); } catch (e) {}
+  kkDbP = null;
+  await new Promise(res => { const r = indexedDB.deleteDatabase('myel-kokoro'); r.onsuccess = r.onerror = r.onblocked = res; });
+}
+
+// Lấy âm thanh của câu: có sẵn thì lấy ra, chưa có thì cho Kokoro tạo rồi lưu lại
+const kkBusy = new Map(); // câu đang tạo (tránh tạo trùng)
+async function kkAudio(text, kind, rate) {
+  const voice = kkVoice(kind), speed = Math.round(rate * 100) / 100, key = voice + '|' + speed + '|' + text;
+  const saved = await kkGet(key);
+  if (saved) return saved;
+  if (kkBusy.has(key)) return kkBusy.get(key);
+  const p = (async () => {
+    const out = await kk.generate(text, { voice, speed });
+    const f = out.audio, pcm = new Int16Array(f.length);
+    for (let i = 0; i < f.length; i++) pcm[i] = Math.max(-1, Math.min(1, f[i])) * 32767;
+    const v = { sr: out.sampling_rate, pcm };
+    kkPut(key, v);
+    return v;
+  })();
+  kkBusy.set(key, p);
+  try { return await p; } finally { kkBusy.delete(key); }
+}
+
+// Phát âm thanh qua Web Audio. Trả về Promise xong khi phát hết (hoặc bị dừng).
+let kkSrc = null, kkTok = 0;
+function kkStop() {
+  kkTok++;
+  if (kkSrc) { try { kkSrc.stop(); } catch (e) {} kkSrc = null; }
+}
+function kkPlay(a) {
+  return new Promise(res => {
+    unlockAudio();
+    if (!actx) { res(); return; }
+    const f = new Float32Array(a.pcm.length);
+    for (let i = 0; i < f.length; i++) f[i] = a.pcm[i] / 32767;
+    const b = actx.createBuffer(1, f.length, a.sr);
+    b.copyToChannel(f, 0);
+    const s = actx.createBufferSource();
+    s.buffer = b;
+    s.connect(actx.destination);
+    s.onended = () => { if (kkSrc === s) kkSrc = null; res(); };
+    kkSrc = s;
+    s.start();
+  });
+}
+// Đọc 1 câu (nút 🔊, Study…). Lỗi thì đọc bằng giọng của máy.
+async function kkSpeak(text, kind, rate) {
+  kkStop();
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  unlockAudio(); // gọi trong thao tác bấm để iPhone cho phát âm thanh
+  const t = kkTok;
+  try {
+    const a = await kkAudio(text, kind, rate);
+    if (t === kkTok) await kkPlay(a);
+  } catch (e) {
+    if (t === kkTok && 'speechSynthesis' in window) speechSynthesis.speak(makeUtter(text, kind, rate));
+  }
+}
+// Tạo sẵn âm thanh cho nhiều câu (nút ⚡ Prepare ở Listen). list: [[câu, kind], ...]; onStep(đã xong, tổng); stop() = true để dừng
+async function kkPrepare(list, onStep, stop) {
+  let n = 0;
+  for (const [text, kind] of list) {
+    if (stop()) return false;
+    try { await kkAudio(text, kind, opt.lsRate || 0.9); } catch (e) {}
+    onStep(++n, list.length);
+  }
+  return true;
 }
 
 // Giữ màn hình không tắt trong lúc phát (máy không hỗ trợ thì bỏ qua)
@@ -1633,6 +1774,18 @@ function renderSettings() {
       <p class="muted">Voices found: ${vs.length} English / ${allVoiceCount()} total</p>
       <div class="row"><button class="btn small" id="vReload">Reload voices</button></div>
     </section>
+    <section class="sect"><h3>AI voice (Kokoro)</h3>
+      <div class="row"><button class="btn grow ${opt.kokoro ? 'primary' : ''}" id="kkBtn">${opt.kokoro ? '🤖 AI voice: On' : 'AI voice: Off'}</button></div>
+      <p class="muted">More natural English voice, made on this phone. The first time it downloads about 100 MB (use Wi-Fi), then works offline.
+        Each new sentence takes a few seconds the first time, then plays instantly. Vietnamese still uses the phone's voice.</p>
+      ${opt.kokoro ? `<p class="muted">Status: <b id="kkStat">${esc(kkStatText())}</b></p>
+      ${[['V', 'Vocabulary', 'kVoiceV', 'Hello. This is my voice.'], ['T', spk('T'), 'kVoiceT', 'Hi, nice to meet you.'],
+        ['R', spk('R'), 'kVoiceR', 'Nice to meet you too.']].map(([k, l, key, sample]) => `<div class="vrow"><span class="vl">${esc(l)}</span>
+        <select class="grow" data-kkey="${key}" aria-label="${l} AI voice">${KK_VOICES.map(([v, n]) =>
+          `<option value="${v}" ${v === kkVoice(k) ? 'selected' : ''}>${n}</option>`).join('')}</select>
+        <button class="icon" data-kktest="${k}" data-sample="${esc(sample)}" aria-label="Test">${ICON_PLAY}</button></div>`).join('')}
+      <div class="row"><button class="btn small" id="kkClr">Delete saved AI audio</button></div>` : ''}
+    </section>
     <section class="sect"><h3>Backup</h3>
       <p class="muted">Data is stored only on this device. Export a backup file regularly.</p>
       <div class="row"><button class="btn grow" id="exp">Export</button><button class="btn grow" id="imp">Import</button></div>
@@ -1683,7 +1836,30 @@ function renderSettings() {
     renderSettings();
   });
   app.querySelectorAll('[data-vkey]').forEach(s => s.onchange = () => { opt[s.dataset.vkey] = s.value; saveOpt(); });
-  app.querySelectorAll('[data-test]').forEach(b => b.onclick = () => speak(b.dataset.sample, b.dataset.test));
+  app.querySelectorAll('[data-test]').forEach(b => b.onclick = () => { // nút thử giọng của máy (không dùng Kokoro)
+    kkStop();
+    if (!('speechSynthesis' in window)) return;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(makeUtter(b.dataset.sample, b.dataset.test, 0.9));
+  });
+  // Giọng AI Kokoro: bật / tắt, chọn giọng, thử giọng, xóa âm thanh đã lưu
+  $('#kkBtn').onclick = () => {
+    opt.kokoro = !opt.kokoro;
+    saveOpt();
+    if (opt.kokoro) { unlockAudio(); kkLoad(); }
+    renderSettings();
+  };
+  app.querySelectorAll('[data-kkey]').forEach(s => s.onchange = () => { opt[s.dataset.kkey] = s.value; saveOpt(); });
+  app.querySelectorAll('[data-kktest]').forEach(b => b.onclick = () => {
+    if (!kkOn()) { toast(kkState === 'loading' ? 'The AI voice is still loading…' : 'The AI voice is not ready'); return; }
+    kkSpeak(b.dataset.sample, b.dataset.kktest, 0.9);
+  });
+  const kkClr = $('#kkClr');
+  if (kkClr) kkClr.onclick = async () => {
+    if (!confirm('Delete all saved AI audio? It will be made again when needed.')) return;
+    await kkClear();
+    toast('Saved AI audio deleted');
+  };
   $('#vReload').onclick = () => {
     if ('speechSynthesis' in window) speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); // nhắc máy nạp danh sách giọng
     renderSettings();
@@ -3000,6 +3176,7 @@ function plStop() {
   pl.token++;
   pl.playing = false;
   if ('speechSynthesis' in window) speechSynthesis.cancel();
+  kkStop();
   keepAwake(false);
 }
 
@@ -3108,7 +3285,17 @@ function waitFor(ms, ok) {
 }
 
 // Đọc text bằng giọng kind, tô màu dần el theo chữ đang đọc
+// Giọng AI Kokoro (tiếng Anh): không biết vị trí chữ đang đọc nên tô màu cả dòng (class reading).
 function sayInto(el, text, kind, rate, ok) {
+  if (kkOn() && kind !== 'VI') return (async () => {
+    if (el) el.classList.add('reading');
+    try {
+      const a = await kkAudio(text, kind, rate);
+      if (ok()) await kkPlay(a);
+    } catch (e) {}
+    if (el) paint(el, text, text.length);
+    return ok();
+  })();
   return new Promise(resolve => {
     if (!('speechSynthesis' in window)) { toast('Speech is not supported on this device'); resolve(false); return; }
     let ended = false;
@@ -3199,6 +3386,7 @@ function renderListen(scope) {
         ${[0.7, 0.9, 1].map(r => `<option value="${r}" ${r === opt.lsRate ? 'selected' : ''}>${r.toFixed(1)}x</option>`).join('')}
       </select></label>
       <button class="chip ${shuf ? 'on' : ''}" id="lsShuf">Shuffle</button>
+      ${kkOn() ? '<button class="chip" id="kkPrep">⚡ Prepare AI audio</button>' : ''}
       ${m === 'ex'
         ? (pl.items.some(it => it.w.exvi) ? exviChipHtml() : '')
         : `<label>Pause <select id="lsGap">${[1, 2, 3].map(s => `<option value="${s}" ${s === (opt.lsGap || 2) ? 'selected' : ''}>${s} s</option>`).join('')}</select></label>`}
@@ -3220,6 +3408,18 @@ function renderListen(scope) {
   $('#lsRate').onchange = e => { opt.lsRate = parseFloat(e.target.value); saveOpt(); };
   const gap = $('#lsGap');
   if (gap) gap.onchange = e => { opt.lsGap = +e.target.value; saveOpt(); };
+  // ⚡ Prepare AI audio: tạo sẵn giọng AI cho tất cả từ (và câu ví dụ ở kiểu Word + ex.) trong danh sách. Bấm lần nữa để dừng.
+  const prep = $('#kkPrep');
+  if (prep) prep.onclick = async () => {
+    if (prep.dataset.run) { prep.dataset.stop = '1'; return; }
+    if (pl.playing) { plStop(); plUpdate(); }
+    const list = [];
+    pl.items.forEach(it => { list.push([it.w.en, 'V']); if (m === 'ex' && it.w.ex) list.push([it.w.ex, 'V']); });
+    prep.dataset.run = '1';
+    const done = await kkPrepare(list, (k, n) => { prep.textContent = `⚡ ${k} / ${n} (tap to stop)`; }, () => !!prep.dataset.stop);
+    delete prep.dataset.run; delete prep.dataset.stop;
+    prep.textContent = done ? '✓ AI audio ready' : '⚡ Prepare AI audio';
+  };
   // Bật / tắt Shuffle: dừng đọc, xếp lại danh sách (bật lại thì xáo thứ tự mới), nghe lại từ đầu
   $('#lsShuf').onclick = () => {
     opt.lsShuffle = !opt.lsShuffle;
@@ -3866,6 +4066,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('./sw.js');
 }
 render();
+if (opt.kokoro) setTimeout(kkLoad, 800); // giọng AI đang bật: nạp mô hình (đã lưu trong máy thì không tải lại)
 </script>
 </body>
 </html>
