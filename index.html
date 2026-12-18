@@ -1405,12 +1405,21 @@ function pollVoices() {
 
 // Tiếng "ting" nhẹ khi chuyển chủ đề / bài (tạo bằng Web Audio, không cần file âm thanh)
 let actx = null;
+// Ngoài 'suspended' (tạm dừng) còn bật lại khi 'interrupted' (iPhone đổi tai nghe, có cuộc gọi…); đã đóng thì tạo mới.
 function unlockAudio() {
   try {
+    if (actx && actx.state === 'closed') actx = null;
     actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-    if (actx.state === 'suspended') actx.resume();
+    if (actx.state !== 'running') actx.resume();
   } catch (e) { actx = null; }
 }
+// iPhone (iOS 17+): khai báo app là "phát media" để vẫn có tiếng khi bật chế độ im lặng
+// và để âm thanh được chuyển ra tai nghe (AirPods) như app nghe nhạc. iOS cũ: không có tác dụng.
+if (navigator.audioSession) { try { navigator.audioSession.type = 'playback'; } catch (e) {} }
+// Quay lại app (từ nền, sau khi đổi tai nghe): bật lại bộ phát âm thanh
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && actx && actx.state !== 'running') { try { actx.resume(); } catch (e) {} }
+});
 function ding() {
   if (!actx) return;
   const t = actx.currentTime;
