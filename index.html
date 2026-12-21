@@ -102,6 +102,13 @@ button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer;-webk
 .wl .exbtn{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:var(--card);font-size:16px;padding:0}
 .wl .ex{font-size:16px;color:var(--text)}
 .wl .exvi{font-size:14px;margin-top:2px}
+/* Tự đoán: English = ẩn tiếng Việt, Vietnamese = ẩn tiếng Anh (từ, phiên âm, dạng động từ, câu ví dụ). Chạm thẻ (.open) để hiện */
+#words.m-en>li.item:not(.open) :is(.wvi,.exvi){display:none!important}
+#words.m-vi>li.item:not(.open) :is(.wen,.ipa,.vf,.ex,.exbtn,.pen){display:none!important}
+#words.m-vi>li.item:not(.open) .wvi{font-size:22px;font-weight:700;color:var(--tc-d)}
+body.hide-exvi #words.m-vi .exvi{display:block!important}
+#words.m-en>li.item:not(.open) .exbox.noex,#words.m-vi>li.item:not(.open) .exbox.noexvi{display:none}
+#words:is(.m-en,.m-vi)>li.item:not(.open)::after{content:'Tap to show';display:block;margin-top:6px;font-size:13px;color:var(--muted)}
 .wl .chk{position:absolute;top:12px;right:10px;width:38px;min-width:38px;height:38px;border-radius:50%;border:2px solid var(--line);opacity:1;color:var(--line);font-size:18px}
 .wl .chk.on{background:var(--ok);border-color:var(--ok);color:#fff}
 .imgpick{display:flex;align-items:center;gap:14px;margin:6px 0 10px}
@@ -223,6 +230,8 @@ main.fill{display:flex;flex-direction:column;padding-bottom:12px;height:calc(100
 .lshead{position:sticky;top:0;z-index:1;background:var(--tc-bg);color:var(--tc-d);font-weight:700;font-size:14px;padding:6px 14px}
 .lshead small{font-weight:400;margin-left:6px}
 .lsitem{padding:10px 14px;border-left:4px solid transparent;cursor:pointer}
+/* Danh sách dài: dòng nằm ngoài màn hình thì trình duyệt bỏ qua việc dàn trang / vẽ (mở và cuộn nhanh hơn) */
+.lsitem,#words.wl>li.item,.irrow{content-visibility:auto;contain-intrinsic-size:auto 90px}
 .lsitem .en{font-size:20px;font-weight:700}
 .lsitem .vi{color:var(--muted);font-size:14px}
 .lsitem .ex{font-size:17px;margin-top:2px}
@@ -270,6 +279,7 @@ dialog h2{margin:0 0 6px;font-size:19px}
 .opts{display:flex;flex-wrap:wrap;gap:8px}
 .chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 12px;font-size:14px}
 .chip.on{background:var(--chip);border-color:var(--pri);color:var(--pri)}
+.chip.done{filter:grayscale(1);opacity:.55} /* ⚡ Prepare: đã tạo xong cả danh sách */
 .prog{text-align:center;color:var(--muted);margin:14px 0 0}
 .card{background:var(--card);border:2px solid var(--tc);border-radius:20px;min-height:260px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;margin:10px 0;box-shadow:0 6px 20px rgba(0,0,0,.06);-webkit-user-select:none;user-select:none;cursor:pointer}
 .big{font-size:32px;font-weight:700;word-break:break-word}
@@ -289,15 +299,9 @@ dialog h2{margin:0 0 6px;font-size:19px}
 .seg{display:flex;gap:4px;padding:4px;margin:0 0 10px;border-radius:14px;background:var(--line)}
 .seg button{flex:1;border:0;background:none;border-radius:10px;padding:9px 4px;font-size:15px;color:var(--text)}
 .seg button.on{background:var(--card);color:var(--tc-d);font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.1)}
-/* Viết tay / gõ chữ: khung đề bài, khung viết (luôn nền trắng, mực đen), khung đáp án */
+/* Gõ chữ: khung đề bài, khung đáp án */
 .card.pask{min-height:130px;cursor:default;padding:18px}
 .sayb{width:72px;height:72px;border-radius:50%;border:0;background:var(--tc-bg);font-size:32px}
-.pad{position:relative;height:240px;margin:10px 0;border-radius:16px;background:#fff;border:2px dashed #cfd8e3;overflow:hidden}
-.pad::after{content:'';position:absolute;left:16px;right:16px;bottom:32%;border-bottom:1px solid #e8edf3;pointer-events:none}
-.pad canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-.pad .padhint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#b8c0cc;font-size:18px;pointer-events:none}
-.pad.used .padhint{display:none}
-.pad .padclr{position:absolute;top:8px;right:8px;z-index:1;border:1px solid #e1e8f0;background:#fff;color:#6b7280;border-radius:999px;padding:5px 12px;font-size:14px}
 .pans{margin:10px 0;padding:16px;border-radius:16px;background:var(--tc-bg);text-align:center}
 .pans .mid{font-size:20px;font-weight:700;margin-top:4px}
 .pans .btn{margin-top:10px}
@@ -350,9 +354,11 @@ html[data-theme=gold] .tc2{--tc:#b59b5a;--tc-d:#4a3d1c;--tc-bg:#f4ecd6;--tc-e:#6
 html.fancy body{background:transparent}
 html.fancy{background:var(--bg)}
 html.fancy body::before{content:'';position:fixed;inset:0;z-index:-1;background:var(--bgimg)}
-/* Thẻ kính mờ. Làm mờ (blur) chỉ ở các khung lớn; thẻ từ vựng chỉ trong suốt (danh sách dài, tránh nặng máy) */
+/* Thẻ kính mờ. Làm mờ (blur) chỉ ở các khung nhỏ, cố định; danh sách dài (.list, .plist, .irtable) chỉ trong suốt
+   vì làm mờ cả danh sách hàng nghìn dòng làm cuộn bị giật trên iPhone */
 html.fancy header{background:var(--hd-bg);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom-color:transparent}
-html.fancy :is(.tile,.card,.sect,.tophead,.list,.plist,.irtable){background:var(--glass);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+html.fancy :is(.tile,.card,.sect,.tophead){background:var(--glass);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+html.fancy :is(.list,.plist,.irtable){background:var(--glass)}
 html.fancy :is(#words.wl>li.item,.chip,.btn:not(.primary),.cerow,.ln,.seg button.on,.tform input){background:var(--glass)}
 html.fancy .card.isback{background:var(--tc-bg)}
 html.fancy .banner.framed{border-color:var(--glass)}
@@ -1416,9 +1422,16 @@ function unlockAudio() {
 // iPhone (iOS 17+): khai báo app là "phát media" để vẫn có tiếng khi bật chế độ im lặng
 // và để âm thanh được chuyển ra tai nghe (AirPods) như app nghe nhạc. iOS cũ: không có tác dụng.
 if (navigator.audioSession) { try { navigator.audioSession.type = 'playback'; } catch (e) {} }
-// Quay lại app (từ nền, sau khi đổi tai nghe): bật lại bộ phát âm thanh
+// Quay lại app (từ nền, sau khi đổi tai nghe): iPhone có thể ngắt hẳn bộ phát âm thanh và không cho bật lại.
+// Bộ phát không chạy thì bỏ đi, lần bấm nghe tiếp theo unlockAudio() tạo bộ mới. Xóa luôn hàng chờ đọc của máy (hay bị kẹt).
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && actx && actx.state !== 'running') { try { actx.resume(); } catch (e) {} }
+  if (document.hidden) return;
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  if (actx && actx.state !== 'running') {
+    const old = actx;
+    actx = null;
+    try { old.close(); } catch (e) {}
+  }
 });
 function ding() {
   if (!actx) return;
@@ -1436,48 +1449,74 @@ function ding() {
 }
 
 // ===== Giọng AI Kokoro (thư viện kokoro-js, chạy ngay trong máy) =====
-// Bật ở Settings → AI voice. Lần đầu tải thư viện + mô hình (bản nén q8), trình duyệt tự lưu lại để lần sau dùng offline.
+// Luôn dùng cho tiếng Anh (Settings chỉ còn chọn giọng Kokoro). Mô hình chạy ở luồng riêng kk-worker.js để app không bị "đứng".
+// Lần đầu tải thư viện + mô hình (bản nén q8), trình duyệt tự lưu lại để lần sau dùng offline.
 // Kokoro tự đọc câu (tự đoán phiên âm). Chỉ có tiếng Anh: tiếng Việt vẫn dùng giọng của máy.
 // Âm thanh đã tạo được lưu trong IndexedDB (khóa: giọng|tốc độ|câu) → lần sau phát ngay, không tạo lại.
-// Chưa tải xong / bị lỗi: dùng giọng của máy như cũ.
-const KK_LIB = 'https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js';
+// Chưa tải xong / bị lỗi: tạm đọc bằng giọng của máy.
 const KK_MODEL = 'onnx-community/Kokoro-82M-v1.0-ONNX';
 // Giọng Mỹ có điểm chất lượng tốt (theo bảng xếp hạng của thư viện) + 1 giọng Anh
 const KK_VOICES = [['af_heart', 'Heart (female)'], ['af_bella', 'Bella (female)'], ['af_nicole', 'Nicole (female)'],
   ['af_sarah', 'Sarah (female)'], ['am_michael', 'Michael (male)'], ['am_fenrir', 'Fenrir (male)'], ['am_puck', 'Puck (male)'],
   ['bf_emma', 'Emma (British female)']];
 const KK_DEFAULT = { V: 'af_heart', T: 'am_michael', R: 'af_bella' };
-let kk = null;          // mô hình đã nạp
+let kkW = null;         // luồng riêng chạy mô hình (Web Worker)
 let kkState = 'off';    // off | loading | ready | error
 let kkPct = 0, kkErr = '';
-function kkOn() { return !!opt.kokoro && kkState === 'ready'; }
+let kkSeq = 0;
+const kkWait = new Map(); // câu đang chờ luồng riêng tạo xong: id → {res, rej}
+function kkOn() { return kkState === 'ready'; }
 function kkVoice(kind) { return { V: opt.kVoiceV, T: opt.kVoiceT, R: opt.kVoiceR }[kind] || KK_DEFAULT[kind] || 'af_heart'; }
 function kkStatText() {
   return { off: 'Not loaded', loading: `Loading model… ${kkPct}%`, ready: 'Ready ✓', error: 'Could not load: ' + kkErr }[kkState];
 }
 function kkRefresh() { const el = $('#kkStat'); if (el) el.textContent = kkStatText(); }
 
-async function kkLoad() {
-  if (kk || kkState === 'loading') return;
+// Khởi động luồng riêng và nạp mô hình (đã lưu trong máy thì không tải lại)
+function kkLoad() {
+  if (kkW || kkState === 'loading') return;
   kkState = 'loading'; kkPct = 0; kkRefresh();
   try {
-    const { KokoroTTS } = await import(KK_LIB);
-    const files = {};
-    kk = await KokoroTTS.from_pretrained(KK_MODEL, {
-      dtype: 'q8', device: 'wasm',
-      progress_callback: p => { // % tải của tất cả file mô hình
-        if (p.status !== 'progress' || !p.total) return;
-        files[p.file] = [p.loaded, p.total];
-        const v = Object.values(files);
-        kkPct = Math.round(v.reduce((s, x) => s + x[0], 0) / v.reduce((s, x) => s + x[1], 0) * 100);
-        kkRefresh();
-      }
-    });
-    kkState = 'ready';
+    kkW = new Worker('./kk-worker.js', { type: 'module' });
   } catch (e) {
-    kk = null; kkState = 'error'; kkErr = String((e && e.message) || e);
+    kkW = null; kkState = 'error'; kkErr = String((e && e.message) || e); kkRefresh();
+    return;
   }
-  kkRefresh();
+  const files = {};
+  kkW.onmessage = e => {
+    const m = e.data;
+    if (m.type === 'progress') { // % tải của tất cả file mô hình
+      if (m.status !== 'progress' || !m.total) return;
+      files[m.file] = [m.loaded, m.total];
+      const v = Object.values(files);
+      kkPct = Math.round(v.reduce((s, x) => s + x[0], 0) / v.reduce((s, x) => s + x[1], 0) * 100);
+      kkRefresh();
+    } else if (m.type === 'ready') {
+      kkState = 'ready'; kkRefresh();
+    } else if (m.type === 'error') {
+      kkState = 'error'; kkErr = m.msg; kkRefresh();
+      kkW.terminate(); kkW = null;
+    } else if (m.type === 'audio') {
+      const w = kkWait.get(m.id);
+      if (!w) return;
+      kkWait.delete(m.id);
+      if (m.error) w.rej(new Error(m.error)); else w.res({ sr: m.sr, pcm: m.pcm });
+    }
+  };
+  kkW.onerror = e => { // luồng riêng không chạy được (máy không hỗ trợ…): dùng giọng của máy
+    kkState = 'error'; kkErr = (e && e.message) || 'worker error'; kkRefresh();
+    kkWait.forEach(w => w.rej(new Error(kkErr))); kkWait.clear();
+    if (kkW) { kkW.terminate(); kkW = null; }
+  };
+  kkW.postMessage({ type: 'load', model: KK_MODEL });
+}
+// Nhờ luồng riêng tạo giọng cho 1 câu
+function kkGen(text, voice, speed) {
+  return new Promise((res, rej) => {
+    const id = ++kkSeq;
+    kkWait.set(id, { res, rej });
+    kkW.postMessage({ type: 'gen', id, text, voice, speed });
+  });
 }
 
 // Bộ nhớ âm thanh đã tạo (IndexedDB 'myel-kokoro'): {sr: tần số mẫu, pcm: Int16Array}
@@ -1501,26 +1540,43 @@ async function kkGet(key) {
   } catch (e) { return null; }
 }
 async function kkPut(key, val) {
+  if (kkKeys) kkKeys.add(key);
   try { (await kkDb()).transaction('a', 'readwrite').objectStore('a').put(val, key); } catch (e) {}
 }
 async function kkClear() {
   try { if (kkDbP) (await kkDbP).close(); } catch (e) {}
   kkDbP = null;
+  kkKeys = null; kkKeysP = null;
   await new Promise(res => { const r = indexedDB.deleteDatabase('myel-kokoro'); r.onsuccess = r.onerror = r.onblocked = res; });
 }
+// Danh sách khóa (câu) đã lưu, đọc 1 lần rồi giữ trong bộ nhớ: để ⚡ Prepare đếm số từ đã tạo mà không phải đọc từng câu
+let kkKeys = null, kkKeysP = null;
+function kkLoadKeys() {
+  return kkKeysP = kkKeysP || (async () => {
+    try {
+      const d = await kkDb();
+      kkKeys = new Set(await new Promise(res => {
+        const q = d.transaction('a').objectStore('a').getAllKeys();
+        q.onsuccess = () => res(q.result || []);
+        q.onerror = () => res([]);
+      }));
+    } catch (e) { kkKeys = new Set(); }
+    return kkKeys;
+  })();
+}
+// Khóa lưu âm thanh: Kokoro 'giọng|tốc độ|câu', Piper (tiếng Việt) 'vi|tốc độ|câu'
+function kkKey(text, kind, rate) { return kkVoice(kind) + '|' + Math.round(rate * 100) / 100 + '|' + text; }
+function viKey(text, rate) { return 'vi|' + Math.round(rate * 100) / 100 + '|' + text; }
 
 // Lấy âm thanh của câu: có sẵn thì lấy ra, chưa có thì cho Kokoro tạo rồi lưu lại
 const kkBusy = new Map(); // câu đang tạo (tránh tạo trùng)
 async function kkAudio(text, kind, rate) {
-  const voice = kkVoice(kind), speed = Math.round(rate * 100) / 100, key = voice + '|' + speed + '|' + text;
+  const voice = kkVoice(kind), speed = Math.round(rate * 100) / 100, key = kkKey(text, kind, rate);
   const saved = await kkGet(key);
   if (saved) return saved;
   if (kkBusy.has(key)) return kkBusy.get(key);
   const p = (async () => {
-    const out = await kk.generate(text, { voice, speed });
-    const f = out.audio, pcm = new Int16Array(f.length);
-    for (let i = 0; i < f.length; i++) pcm[i] = Math.max(-1, Math.min(1, f[i])) * 32767;
-    const v = { sr: out.sampling_rate, pcm };
+    const v = await kkGen(text, voice, speed);
     kkPut(key, v);
     return v;
   })();
@@ -1529,6 +1585,8 @@ async function kkAudio(text, kind, rate) {
 }
 
 // Phát âm thanh qua Web Audio. Trả về Promise xong khi phát hết (hoặc bị dừng).
+// iPhone ngắt bộ phát thì sự kiện "phát xong" có thể không bao giờ đến (Listen bị đứng ở 1 từ):
+// luôn tự kết thúc sau (độ dài âm thanh + 1,5 giây).
 let kkSrc = null, kkTok = 0;
 function kkStop() {
   kkTok++;
@@ -1538,16 +1596,27 @@ function kkPlay(a) {
   return new Promise(res => {
     unlockAudio();
     if (!actx) { res(); return; }
-    const f = new Float32Array(a.pcm.length);
-    for (let i = 0; i < f.length; i++) f[i] = a.pcm[i] / 32767;
-    const b = actx.createBuffer(1, f.length, a.sr);
-    b.copyToChannel(f, 0);
-    const s = actx.createBufferSource();
-    s.buffer = b;
-    s.connect(actx.destination);
-    s.onended = () => { if (kkSrc === s) kkSrc = null; res(); };
-    kkSrc = s;
-    s.start();
+    let s = null, done = false, guard = null;
+    const fin = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(guard);
+      if (kkSrc === s) kkSrc = null;
+      res();
+    };
+    try {
+      const f = new Float32Array(a.pcm.length);
+      for (let i = 0; i < f.length; i++) f[i] = a.pcm[i] / 32767;
+      const b = actx.createBuffer(1, f.length, a.sr);
+      b.copyToChannel(f, 0);
+      s = actx.createBufferSource();
+      s.buffer = b;
+      s.connect(actx.destination);
+      s.onended = fin;
+      kkSrc = s;
+      guard = setTimeout(fin, f.length / a.sr * 1000 + 1500);
+      s.start();
+    } catch (e) { fin(); }
   });
 }
 // Đọc 1 câu (nút 🔊, Study…). Lỗi thì đọc bằng giọng của máy.
@@ -1563,15 +1632,313 @@ async function kkSpeak(text, kind, rate) {
     if (t === kkTok && 'speechSynthesis' in window) speechSynthesis.speak(makeUtter(text, kind, rate));
   }
 }
-// Tạo sẵn âm thanh cho nhiều câu (nút ⚡ Prepare ở Listen). list: [[câu, kind], ...]; onStep(đã xong, tổng); stop() = true để dừng
-async function kkPrepare(list, onStep, stop) {
-  let n = 0;
-  for (const [text, kind] of list) {
-    if (stop()) return false;
-    try { await kkAudio(text, kind, opt.lsRate || 0.9); } catch (e) {}
-    onStep(++n, list.length);
+// ===== ⚡ Prepare AI audio (màn hình Listen) =====
+// Tạo sẵn âm thanh cho cả danh sách đang hiện, mỗi từ tạo đủ 4 phần một lần (đổi kiểu nghe không phải tạo lại):
+// từ + câu ví dụ (tiếng Anh, Kokoro) và nghĩa + dịch câu ví dụ (tiếng Việt, Piper). Tạo ở tốc độ Speed đang chọn.
+// Nút hiện số từ đã tạo đủ, ví dụ "⚡ 85 / 120 (70%)"; tạo đủ hết thì nút chuyển màu xám "⚡ AI audio ready".
+let prepBusy = null; // đang tạo: {stop, text}
+function prepParts(w) { return [['en', w.en], ['en', w.ex], ['vi', w.vi], ['vi', w.exvi]].filter(p => p[1]); }
+function prepReady(w, rate) {
+  return prepParts(w).every(([l, t]) => kkKeys.has(l === 'en' ? kkKey(t, 'V', rate) : viKey(t, rate)));
+}
+// Chữ / màu của nút ⚡ theo số từ đã tạo
+function prepChip() {
+  const b = $('#kkPrep');
+  if (!b || !pl) return;
+  if (prepBusy) { b.className = 'chip on'; b.textContent = '⚡ ' + prepBusy.text; return; }
+  if (!kkKeys) { b.className = 'chip'; b.textContent = '⚡ Prepare AI audio'; kkLoadKeys().then(prepChip); return; }
+  const n = pl.items.length, rate = opt.lsRate || 0.9;
+  const k = pl.items.filter(it => prepReady(it.w, rate)).length;
+  b.className = 'chip' + (k === n ? ' done' : '');
+  b.textContent = k === n ? '⚡ AI audio ready' : `⚡ ${k} / ${n} (${Math.floor(k * 100 / n)}%)`;
+}
+// Chờ giọng tiếng Anh (Kokoro) nạp xong; needVi: nạp (lần đầu: tải) cả giọng tiếng Việt. say(chữ): báo tiến độ.
+async function aiReady(st, needVi, say) {
+  if (kkState === 'off') kkLoad();
+  while (kkState === 'loading') {
+    say(`Loading AI voice… ${kkPct}%`);
+    await new Promise(r => setTimeout(r, 300));
+    if (st.stop) return false;
+  }
+  if (!kkOn()) throw new Error('The English AI voice could not load (' + kkErr + ')');
+  if (needVi) {
+    say('Loading Vietnamese voice…');
+    viOnPct = p => say(`Downloading Vietnamese voice ${p}%…`);
+    try { await viLoad(); } finally { viOnPct = null; }
   }
   return true;
+}
+async function prepRun() {
+  const P = pl, rate = opt.lsRate || 0.9, n = P.items.length;
+  const st = prepBusy = { stop: false, text: 'Preparing…' };
+  const say = t => { st.text = t; prepChip(); };
+  keepAwake(true); // đang tạo thì giữ màn hình sáng (tắt màn hình thì việc tạo bị dừng)
+  try {
+    await kkLoadKeys();
+    let viOk = true;
+    if (await aiReady(st, false, say)) {
+      try { await aiReady(st, true, say); } catch (e) { viOk = false; toast('Vietnamese voice: ' + ((e && e.message) || e)); }
+      let k = P.items.filter(it => prepReady(it.w, rate)).length;
+      for (const it of P.items) {
+        if (st.stop) break;
+        if (prepReady(it.w, rate)) continue;
+        say(`${k} / ${n} (${Math.floor(k * 100 / n)}%) · tap to stop`);
+        for (const [l, t] of prepParts(it.w)) {
+          if (l === 'vi' && !viOk) continue;
+          try { if (l === 'en') await kkAudio(t, 'V', rate); else await viAudio(t, rate); } catch (e) {}
+        }
+        k++;
+      }
+    }
+  } catch (e) { toast(String((e && e.message) || e)); }
+  prepBusy = null;
+  keepAwake(false);
+  prepChip();
+}
+
+// ===== Giọng AI tiếng Việt Piper (chỉ dùng cho 🎧 Pocket ở Listen) =====
+// Chạy ở luồng riêng vi-worker.js. Lần đầu dùng mới tải (~80 MB: mô hình + dữ liệu phiên âm), sau đó dùng offline.
+// Âm thanh đã tạo lưu chung bộ nhớ với Kokoro (IndexedDB 'myel-kokoro'), khóa: 'vi|tốc độ|câu'.
+let viW = null, viState = 'off', viPct = 0, viErr = '', viSeq = 0, viReadyP = null, viOnPct = null;
+const viWait = new Map();
+function viStatText() {
+  return { off: 'Not loaded', loading: `Loading… ${viPct}%`, ready: 'Ready ✓', error: 'Could not load: ' + viErr }[viState];
+}
+function viRefresh() { const el = $('#viStat'); if (el) el.textContent = viStatText(); }
+// Đã tải mô hình về máy chưa (để Settings báo)
+async function viSaved() {
+  try { return !!(await (await caches.open('myel-piper-v1')).match(VI_MODEL)); } catch (e) { return false; }
+}
+const VI_MODEL = 'https://huggingface.co/diffusionstudio/piper-voices/resolve/main/vi/vi_VN/vais1000/medium/vi_VN-vais1000-medium.onnx';
+// Khởi động luồng riêng và nạp mô hình (chưa có thì tải). Trả về Promise xong khi sẵn sàng.
+function viLoad() {
+  if (viState === 'ready') return Promise.resolve();
+  if (viReadyP) return viReadyP;
+  viState = 'loading'; viPct = 0; viRefresh();
+  return viReadyP = new Promise((res, rej) => {
+    const fail = msg => {
+      viState = 'error'; viErr = msg; viReadyP = null; viRefresh();
+      viWait.forEach(w => w.rej(new Error(msg))); viWait.clear();
+      if (viW) { viW.terminate(); viW = null; }
+      rej(new Error(msg));
+    };
+    try {
+      viW = new Worker('./vi-worker.js', { type: 'module' });
+    } catch (e) { fail(String((e && e.message) || e)); return; }
+    viW.onmessage = e => {
+      const m = e.data;
+      if (m.type === 'progress') {
+        viPct = Math.min(99, Math.round(m.loaded / m.total * 100));
+        viRefresh();
+        if (viOnPct) viOnPct(viPct);
+      } else if (m.type === 'ready') {
+        viState = 'ready'; viRefresh(); res();
+      } else if (m.type === 'error') fail(m.msg);
+      else if (m.type === 'audio') {
+        const w = viWait.get(m.id);
+        if (!w) return;
+        viWait.delete(m.id);
+        if (m.error) w.rej(new Error(m.error)); else w.res({ sr: m.sr, pcm: m.pcm });
+      }
+    };
+    viW.onerror = e => fail((e && e.message) || 'worker error');
+    viW.postMessage({ type: 'load' });
+  });
+}
+// Âm thanh tiếng Việt của 1 câu: có sẵn thì lấy ra, chưa có thì cho Piper tạo rồi lưu lại
+async function viAudio(text, rate) {
+  const speed = Math.round(rate * 100) / 100, key = viKey(text, rate);
+  const saved = await kkGet(key);
+  if (saved) return saved;
+  await viLoad();
+  const v = await new Promise((res, rej) => {
+    const id = ++viSeq;
+    viWait.set(id, { res, rej });
+    viW.postMessage({ type: 'gen', id, text, speed });
+  });
+  kkPut(key, v);
+  return v;
+}
+// Xóa mô hình tiếng Việt đã tải (lần sau dùng Pocket kiểu EN → VI / VI → EN thì tải lại)
+async function viDelete() {
+  if (viW) { viW.terminate(); viW = null; }
+  viState = 'off'; viReadyP = null;
+  try { await caches.delete('myel-piper-v1'); } catch (e) {}
+}
+
+// ===== 🎧 Pocket: nghe khi tắt màn hình (Listen từ vựng) =====
+// iPhone dừng mọi xử lý của trang khi tắt màn hình, nhưng vẫn phát tiếp 1 file âm thanh đang phát (như nghe nhạc).
+// → Tạo sẵn cả danh sách thành 1 file WAV (24 kHz, mono) rồi phát bằng thẻ <audio>.
+// Lúc ghép ghi lại giây bắt đầu của từng từ (marks): nút ⏮ ⏭ trên màn hình khóa / tai nghe
+// nhảy về đầu từ (vào từ hơn 2 giây: đầu từ đang nghe, vừa mới sang: từ trước) / sang từ sau.
+// Nội dung mỗi từ theo kiểu nghe:
+//   Word + ex.: từ → 1 giây → câu ví dụ → 3 giây (giống Listen thường)
+//   EN → VI:    từ → nghỉ → nghĩa → nghỉ → câu ví dụ → nghỉ → dịch câu ví dụ → nghỉ
+//   VI → EN:    nghĩa → nghỉ → từ → nghỉ → dịch câu ví dụ → nghỉ → câu ví dụ → nghỉ
+//   (từ không có dịch câu ví dụ: chỉ đọc câu ví dụ tiếng Anh)
+// Sang chủ đề khác (không Shuffle): tiếng "ting". Tiếng Anh: Kokoro, tiếng Việt: Piper.
+// Mỗi lần tối đa PK_MAX từ, bắt đầu từ từ đang chọn (file quá dài thì iPhone thiếu bộ nhớ).
+const PK_SR = 24000, PK_MAX = 200;
+let pk = null;      // đang phát: {pl, aud, url, marks, base: vị trí từ đầu tiên trong pl.items, cur}
+let pkBusy = null;  // đang tạo: {stop, text}
+let pkEl = null;
+function pkActive() { return !!pk && pk.pl === pl; }
+// Thẻ <audio> dùng chung (tạo 1 lần, nằm ngoài màn hình để vẽ lại màn hình không mất)
+function pkAud() {
+  if (pkEl) return pkEl;
+  pkEl = document.createElement('audio');
+  pkEl.preload = 'auto';
+  pkEl.setAttribute('playsinline', '');
+  pkEl.ontimeupdate = pkTick;
+  pkEl.onplay = pkEl.onpause = pkEl.onended = () => { plUpdate(); pkChip(); };
+  document.body.appendChild(pkEl);
+  return pkEl;
+}
+// Gọi trong thao tác bấm: cho thẻ <audio> phát thử 1 đoạn im lặng để iPhone cho phép phát sau khi tạo xong
+function pkUnlock() {
+  const a = pkAud();
+  if (pk) return;
+  a.src = URL.createObjectURL(new Blob([pkWavHead(2400), new Int16Array(2400)], { type: 'audio/wav' }));
+  a.play().then(() => a.pause()).catch(() => {});
+}
+function pkWavHead(n) {
+  const v = new DataView(new ArrayBuffer(44));
+  const s = (o, t) => { for (let i = 0; i < 4; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+  s(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); s(8, 'WAVE'); s(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, PK_SR, true); v.setUint32(28, PK_SR * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  s(36, 'data'); v.setUint32(40, n * 2, true);
+  return v.buffer;
+}
+// Đổi tần số mẫu về PK_SR (Piper: 22050 Hz, Kokoro: 24000 Hz)
+function pkRs(a) {
+  if (a.sr === PK_SR) return a.pcm;
+  const r = a.sr / PK_SR, n = Math.floor(a.pcm.length / r), o = new Int16Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = i * r, j = x | 0, f = x - j;
+    o[i] = a.pcm[j] * (1 - f) + (a.pcm[j + 1] || 0) * f;
+  }
+  return o;
+}
+// Tiếng "ting" (giống ding()) dạng dữ liệu âm thanh để ghép vào file
+let pkDingPcm = null;
+function pkDing() {
+  if (pkDingPcm) return pkDingPcm;
+  const n = Math.round(0.65 * PK_SR);
+  pkDingPcm = new Int16Array(n);
+  for (let i = 0; i < n; i++) {
+    const t = i / PK_SR, env = t < 0.01 ? t / 0.01 : Math.exp(-(t - 0.01) * 13);
+    pkDingPcm[i] = Math.sin(2 * Math.PI * 1320 * t) * 0.25 * env * 32767;
+  }
+  return pkDingPcm;
+}
+
+// Tạo file âm thanh cho danh sách đang nghe. Trả về {blob, marks, base} hoặc null (không có gì / bị lỗi).
+// Bấm dừng giữa chừng: trả về phần đã tạo xong.
+async function pkBuild(st) {
+  const m = opt.lsMode || 'ex', gap = opt.lsGap || 2, rate = opt.lsRate || 0.9;
+  const P = pl, base = P.done || P.i >= P.items.length ? 0 : P.i;
+  const items = P.items.slice(base, base + PK_MAX);
+  const say = t => { st.text = t; pkChip(); };
+  // Chờ giọng tiếng Anh (Kokoro) nạp xong; kiểu EN → VI / VI → EN: nạp (lần đầu: tải) giọng tiếng Việt
+  if (!await aiReady(st, m !== 'ex', say)) return null;
+  let blob = new Blob([]), parts = [], total = 0;
+  const marks = [];
+  const add = p => { parts.push(p); total += p.length; };
+  const sil = s => add(new Int16Array(Math.round(s * PK_SR)));
+  const en = async t => { if (t) { add(pkRs(await kkAudio(t, 'V', rate))); sil(gap); } };
+  const vi = async t => { if (t) { add(pkRs(await viAudio(t, rate))); sil(gap); } };
+  for (let k = 0; k < items.length; k++) {
+    if (st.stop) break;
+    say(`Preparing ${k + 1} / ${items.length}… (tap to stop)`);
+    const it = items[k], w = it.w;
+    if (k > 0 && !P.shuf && items[k - 1].tid !== it.tid) { add(pkDing()); sil(0.8); }
+    marks.push(total / PK_SR);
+    try {
+      if (m === 'ex') {
+        add(pkRs(await kkAudio(w.en, 'V', rate)));
+        if (w.ex) { sil(1); add(pkRs(await kkAudio(w.ex, 'V', rate))); }
+        sil(3);
+      } else {
+        if (m === 'ev') { await en(w.en); await vi(w.vi); } else { await vi(w.vi); await en(w.en); }
+        if (w.ex && w.exvi) { if (m === 'ev') { await en(w.ex); await vi(w.exvi); } else { await vi(w.exvi); await en(w.ex); } }
+        else await en(w.ex);
+      }
+    } catch (e) { sil(1); } // câu bị lỗi: bỏ qua, đọc tiếp từ sau
+    if (parts.length > 60) { blob = new Blob([blob, ...parts]); parts = []; } // gom dần vào Blob để đỡ tốn bộ nhớ
+  }
+  if (!marks.length) return null;
+  blob = new Blob([pkWavHead(total), blob, ...parts], { type: 'audio/wav' });
+  return { blob, marks, base };
+}
+
+// Phát file đã tạo + đăng ký nút trên màn hình khóa / tai nghe
+function pkPlay(r, title) {
+  pkStop();
+  const a = pkAud();
+  if (a.src.startsWith('blob:')) URL.revokeObjectURL(a.src);
+  const url = URL.createObjectURL(r.blob);
+  a.src = url;
+  pk = { pl, aud: a, url, marks: r.marks, base: r.base, cur: -1 };
+  if ('mediaSession' in navigator) {
+    const ms = navigator.mediaSession;
+    try {
+      ms.metadata = new MediaMetadata({ title, artist: 'MYEL · Listen', artwork: [{ src: './icon-512.png', sizes: '512x512', type: 'image/png' }] });
+    } catch (e) {}
+    const h = (act, f) => { try { ms.setActionHandler(act, f); } catch (e) {} };
+    h('play', () => { if (pk) pk.aud.play(); });
+    h('pause', () => { if (pk) pk.aud.pause(); });
+    h('previoustrack', () => pkJump(-1));
+    h('nexttrack', () => pkJump(1));
+    h('seekbackward', null); // bỏ nút tua ±10 giây để màn hình khóa hiện nút ⏮ ⏭
+    h('seekforward', null);
+  }
+  pkChip();
+  return a.play();
+}
+function pkStop() {
+  if (!pk) return;
+  const a = pk.aud;
+  pk = null;
+  a.pause();
+  URL.revokeObjectURL(a.src);
+  a.removeAttribute('src');
+  a.load();
+  if ('mediaSession' in navigator) { try { navigator.mediaSession.metadata = null; } catch (e) {} }
+  plUpdate();
+  pkChip();
+}
+// Từ thứ mấy (trong file) ở giây t
+function pkIdx(t) {
+  const m = pk.marks;
+  let i = 0;
+  while (i + 1 < m.length && m[i + 1] <= t + 0.05) i++;
+  return i;
+}
+// ⏭ sang đầu từ sau | ⏮ về đầu từ đang nghe (vào từ hơn 2 giây) / từ trước (vừa mới sang)
+function pkJump(d) {
+  if (!pk) return;
+  const a = pk.aud, t = a.currentTime;
+  let i = pkIdx(t);
+  if (d > 0) i = Math.min(i + 1, pk.marks.length - 1);
+  else if (t - pk.marks[i] < 2 && i > 0) i--;
+  a.currentTime = pk.marks[i];
+  if (a.paused) pkTick();
+}
+// Đang phát tới từ nào: làm nổi bật dòng đó (khi đang mở màn hình Listen)
+function pkTick() {
+  if (!pk) return;
+  const i = pkIdx(pk.aud.currentTime);
+  if (i === pk.cur || document.hidden) return;
+  pk.cur = i;
+  if (pkActive() && $('#plist')) { plSetCur(pk.base + i, true); plUpdate(); }
+}
+// Chữ trên nút 🎧 Pocket theo trạng thái
+function pkChip() {
+  const b = $('#lsPocket');
+  if (!b) return;
+  b.classList.toggle('on', !!pkBusy || pkActive());
+  b.textContent = pkBusy ? '🎧 ' + pkBusy.text : pkActive() ? '⏹ Stop Pocket' : '🎧 Pocket';
 }
 
 // Giữ màn hình không tắt trong lúc phát (máy không hỗ trợ thì bỏ qua)
@@ -1740,11 +2107,6 @@ $('#bannerIn').onchange = async e => {
 // ===== Settings =====
 function renderSettings() {
   setBar('Settings', '', []);
-  const vs = enVoices();
-  const vopts = cur => '<option value="">Auto</option>' + vs.map(v =>
-    `<option value="${esc(v.name)}" ${v.name === cur ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('');
-  const voices = [['V', 'Vocabulary', 'voiceV', 'Hello. This is my voice.'],
-    ['T', spk('T'), 'voiceT', 'Hi, nice to meet you.'], ['R', spk('R'), 'voiceR', 'Nice to meet you too.']];
   app.innerHTML = `
     <section class="sect"><h3>Color theme</h3>
       <div class="thgrid">${THEMES.map(([v, l]) => `<button class="btn ${v === opt.theme ? 'primary' : ''}" data-th="${v}">${l}</button>`).join('')}</div>
@@ -1774,26 +2136,21 @@ function renderSettings() {
           </div>
         </div></div>`).join('')}
     </section>
-    <section class="sect"><h3>Voices</h3>
-      ${voices.map(([k, l, key, sample]) => `<div class="vrow"><span class="vl">${esc(l)}</span>
-        <select class="grow" data-vkey="${key}" aria-label="${l} voice">${vopts(opt[key])}</select>
-        <button class="icon" data-test="${k}" data-sample="${esc(sample)}" aria-label="Test">${ICON_PLAY}</button></div>`).join('')}
-      <p class="muted">${vs.length ? `Auto picks the best American voice. ${esc(spk('T'))} uses a male voice and ${esc(spk('R'))} a female voice.`
-        : `No voice list yet. Speech still works with the default voice; ${esc(spk('T'))} is made lower in pitch.`}</p>
-      <p class="muted">Voices found: ${vs.length} English / ${allVoiceCount()} total</p>
-      <div class="row"><button class="btn small" id="vReload">Reload voices</button></div>
-    </section>
-    <section class="sect"><h3>AI voice (Kokoro)</h3>
-      <div class="row"><button class="btn grow ${opt.kokoro ? 'primary' : ''}" id="kkBtn">${opt.kokoro ? '🤖 AI voice: On' : 'AI voice: Off'}</button></div>
-      <p class="muted">More natural English voice, made on this phone. The first time it downloads about 100 MB (use Wi-Fi), then works offline.
-        Each new sentence takes a few seconds the first time, then plays instantly. Vietnamese still uses the phone's voice.</p>
-      ${opt.kokoro ? `<p class="muted">Status: <b id="kkStat">${esc(kkStatText())}</b></p>
+    <section class="sect"><h3>Voices (AI · Kokoro)</h3>
+      <p class="muted">English is read by the AI voice made on this phone. The first time it downloads about 100 MB (use Wi-Fi), then works offline.
+        Each new sentence takes a few seconds the first time, then plays instantly. Vietnamese uses the phone's voice.</p>
+      <p class="muted">Status: <b id="kkStat">${esc(kkStatText())}</b></p>
       ${[['V', 'Vocabulary', 'kVoiceV', 'Hello. This is my voice.'], ['T', spk('T'), 'kVoiceT', 'Hi, nice to meet you.'],
         ['R', spk('R'), 'kVoiceR', 'Nice to meet you too.']].map(([k, l, key, sample]) => `<div class="vrow"><span class="vl">${esc(l)}</span>
         <select class="grow" data-kkey="${key}" aria-label="${l} AI voice">${KK_VOICES.map(([v, n]) =>
           `<option value="${v}" ${v === kkVoice(k) ? 'selected' : ''}>${n}</option>`).join('')}</select>
         <button class="icon" data-kktest="${k}" data-sample="${esc(sample)}" aria-label="Test">${ICON_PLAY}</button></div>`).join('')}
-      <div class="row"><button class="btn small" id="kkClr">Delete saved AI audio</button></div>` : ''}
+      <div class="row">${kkState === 'error' ? '<button class="btn small" id="kkRetry">Try loading again</button>' : ''}
+        <button class="btn small" id="kkClr">Delete saved AI audio</button></div>
+      <p class="muted">Vietnamese AI voice (used only by 🎧 Pocket in Listen, modes EN → VI / VI → EN).
+        Downloads about 80 MB the first time, then works offline. Status: <b id="viStat">${esc(viStatText())}</b></p>
+      <div class="row"><button class="icon" id="viTest" aria-label="Test Vietnamese voice">${ICON_PLAY}</button>
+        <button class="btn small" id="viDel">Delete Vietnamese voice</button></div>
     </section>
     <section class="sect"><h3>Backup</h3>
       <p class="muted">Data is stored only on this device. Export a backup file regularly.</p>
@@ -1844,20 +2201,9 @@ function renderSettings() {
     save();
     renderSettings();
   });
-  app.querySelectorAll('[data-vkey]').forEach(s => s.onchange = () => { opt[s.dataset.vkey] = s.value; saveOpt(); });
-  app.querySelectorAll('[data-test]').forEach(b => b.onclick = () => { // nút thử giọng của máy (không dùng Kokoro)
-    kkStop();
-    if (!('speechSynthesis' in window)) return;
-    speechSynthesis.cancel();
-    speechSynthesis.speak(makeUtter(b.dataset.sample, b.dataset.test, 0.9));
-  });
-  // Giọng AI Kokoro: bật / tắt, chọn giọng, thử giọng, xóa âm thanh đã lưu
-  $('#kkBtn').onclick = () => {
-    opt.kokoro = !opt.kokoro;
-    saveOpt();
-    if (opt.kokoro) { unlockAudio(); kkLoad(); }
-    renderSettings();
-  };
+  // Giọng AI Kokoro: chọn giọng, thử giọng, nạp lại khi lỗi, xóa âm thanh đã lưu
+  const kkRetry = $('#kkRetry');
+  if (kkRetry) kkRetry.onclick = () => { kkState = 'off'; kkLoad(); renderSettings(); };
   app.querySelectorAll('[data-kkey]').forEach(s => s.onchange = () => { opt[s.dataset.kkey] = s.value; saveOpt(); });
   app.querySelectorAll('[data-kktest]').forEach(b => b.onclick = () => {
     if (!kkOn()) { toast(kkState === 'loading' ? 'The AI voice is still loading…' : 'The AI voice is not ready'); return; }
@@ -1869,12 +2215,26 @@ function renderSettings() {
     await kkClear();
     toast('Saved AI audio deleted');
   };
-  $('#vReload').onclick = () => {
-    if ('speechSynthesis' in window) speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); // nhắc máy nạp danh sách giọng
-    renderSettings();
-    if (!enVoices().length) { toast('Loading voices…'); pollVoices(); }
+  // Giọng AI tiếng Việt (Piper): báo đã tải chưa, nghe thử (chưa tải thì hỏi rồi tải), xóa mô hình đã tải
+  if (viState === 'off') viSaved().then(ok => { const el = $('#viStat'); if (el && viState === 'off') el.textContent = ok ? 'Downloaded ✓' : 'Not downloaded'; });
+  $('#viTest').onclick = async () => {
+    if (viState !== 'ready' && !await viSaved() && !confirm('Download the Vietnamese voice now (about 80 MB)?')) return;
+    pkUnlock(); // trong thao tác bấm: để iPhone cho phát
+    try {
+      const a = await viAudio('Xin chào. Đây là giọng đọc tiếng Việt.', 1);
+      const r = pkRs(a), aud = pkAud();
+      if (pk) return; // Pocket đang phát: không chen vào
+      if (aud.src.startsWith('blob:')) URL.revokeObjectURL(aud.src);
+      aud.src = URL.createObjectURL(new Blob([pkWavHead(r.length), r], { type: 'audio/wav' }));
+      aud.play().catch(() => {});
+    } catch (e) { toast('Could not load: ' + ((e && e.message) || e)); }
   };
-  if (!vs.length) pollVoices();
+  $('#viDel').onclick = async () => {
+    if (!confirm('Delete the downloaded Vietnamese voice? It will be downloaded again when needed.')) return;
+    await viDelete();
+    renderSettings();
+    toast('Vietnamese voice deleted');
+  };
   $('#exp').onclick = exportData;
   $('#imp').onclick = () => $('#fileIn').click();
   $('#xls').onclick = () => $('#xlsIn').click();
@@ -2027,7 +2387,9 @@ function renderTopic(t, sub) {
            : `<button class="btn grow" id="listen" ${studyWords.length ? '' : 'disabled'}>🎧 Listen</button>`}
     </div>
     ${ed && !sub ? '<div class="row"><button class="btn grow" id="addS">＋ Add subtopic</button></div>' : ''}
-    ${studyWords.some(w => w.exvi) ? `<div class="opts">${exviChipHtml()}</div>` : ''}
+    ${box.words.length && !ed ? `<div class="seg" id="wlMode">${[['both', 'Both'], ['en', 'English'], ['vi', 'Vietnamese']].map(([k, l]) =>
+      `<button class="${(opt.wlMode || 'both') === k ? 'on' : ''}" data-wm="${k}">${l}</button>`).join('')}</div>` : ''}
+    ${studyWords.some(w => w.exvi) && opt.wlMode !== 'vi' ? `<div class="opts">${exviChipHtml()}</div>` : ''}
     ${subs.length ? `<ul class="list" id="subs">${subs.map((s, i) => {
       const inner = progHtml(s.name, s.words);
       const dn = isAllDone(s.words) ? 'alldone' : '';
@@ -2043,6 +2405,12 @@ function renderTopic(t, sub) {
       <ul class="list wl" id="words"></ul>` : ''}`;
   $('#study').onclick = () => { location.hash = 's/' + path; };
   bindExviChip();
+  // Hiện cả hai / chỉ tiếng Anh / chỉ tiếng Việt (tự đoán bên còn lại, chạm thẻ để xem)
+  app.querySelectorAll('[data-wm]').forEach(b => b.onclick = () => {
+    opt.wlMode = b.dataset.wm;
+    saveOpt();
+    renderTopic(t, sub);
+  });
   if (ed) {
     $('#addW').onclick = () => editWord(t, box, null);
     if (sub) {
@@ -2073,6 +2441,12 @@ function renderTopic(t, sub) {
     const learn = e.target.closest('[data-learn]');
     const edit = e.target.closest('[data-edit]');
     const say = e.target.closest('[data-say]');
+    const card = e.target.closest('li.item');
+    if (!learn && card && editing !== box.id && (opt.wlMode === 'en' || opt.wlMode === 'vi') && !card.classList.contains('open')) {
+      card.classList.add('open'); // chế độ tự đoán: lần chạm đầu hiện phần bị ẩn và đọc từ
+      speak(card.dataset.say);
+      return;
+    }
     if (learn) {
       const w = box.words.find(x => x.id === learn.dataset.learn);
       w.learned = !w.learned;
@@ -2172,7 +2546,7 @@ function drawWords(t, q) {
       <div><span class="wen">${esc(w.en)}</span> ${typeTagHtml(w)} ${w.ipa ? `<span class="ipa">${esc(w.ipa)}</span>` : ''} ${ed ? '<span class="pen">✎</span>' : ''}</div>
       <div class="wvi">${esc(w.vi)}</div>
       ${verbFormsHtml(w)}
-      ${w.ex || w.exvi ? `<div class="exbox" ${ed || !w.ex ? '' : `data-say="${esc(w.ex)}"`}>
+      ${w.ex || w.exvi ? `<div class="exbox${w.ex ? '' : ' noex'}${w.exvi ? '' : ' noexvi'}" ${ed || !w.ex ? '' : `data-say="${esc(w.ex)}"`}>
         ${w.ex && !ed ? `<button class="exbtn" data-say="${esc(w.ex)}" aria-label="Listen to the example">🔈</button>` : ''}
         <div class="grow">
           ${w.ex ? `<small class="ex"><span data-hl="${esc(w.ex)}">${hlHtml(w.ex)}</span></small>` : ''}
@@ -2181,6 +2555,8 @@ function drawWords(t, q) {
       </div>` : ''}
       <button class="icon chk ${w.learned ? 'on' : ''}" data-learn="${w.id}" aria-label="Learned">✓</button>
     </li>`;
+  $('#words').classList.toggle('m-en', !ed && opt.wlMode === 'en');
+  $('#words').classList.toggle('m-vi', !ed && opt.wlMode === 'vi');
   $('#words').innerHTML = ws.length
     ? todo.map(row).join('') + (done.length ? `<li class="divider">✓ Learned (${done.length})</li>` + done.map(row).join('') : '')
     : `<li class="empty">${t.words.length ? 'Not found.' : (ed ? 'No words yet. Tap “＋ Add word”.' : 'No words yet. Tap ⚙ to add words.')}</li>`;
@@ -2313,12 +2689,13 @@ function renderStudy(t, sub) {
   setBar('Study: ' + box.name, 't/' + t.id + (sub ? '/' + sub.id : ''), []);
   if (!st || st.tid !== box.id) buildDeck(words, box.id);
   st.ids = st.ids.filter(id => words.some(w => w.id === id)); // bỏ từ đã bị xóa
-  if (opt.stMode === 'write' || opt.stMode === 'type') { renderPractice(t, sub, box, words); return; }
+  if (opt.stMode === 'write') opt.stMode = 'type'; // đã bỏ chế độ viết tay → chuyển sang gõ chữ
+  if (opt.stMode === 'type') { renderPractice(t, sub, box, words); return; }
   const opts = `${stModeHtml()}
     <div class="opts">
       <button class="chip" data-o="dir">${opt.dir === 'en' ? 'EN → Meaning' : 'Meaning → EN'}</button>
       <button class="chip ${opt.stAudio ? 'on' : ''}" data-o="stAudio">🔊 Listen first</button>
-      ${words.some(w => w.ex) ? `<button class="chip ${opt.stEx ? 'on' : ''}" data-o="stEx">Example</button>` : ''}
+      ${words.some(w => w.ex) ? `<button class="chip ${opt.stEx ? 'on' : ''}" data-o="stEx">Show example</button>` : ''}
     </div>
     <div class="opts">
       <button class="chip ${opt.shuffle ? 'on' : ''}" data-o="shuffle">Shuffle</button>
@@ -2432,10 +2809,10 @@ function renderStudy(t, sub) {
   function go(d) { st.i += d; st.flip = false; renderStudy(t, sub); }
 }
 
-// Nút chọn chế độ học ở đầu màn hình Study: 🃏 thẻ lật | ✍️ viết tay | ⌨️ gõ chữ
+// Nút chọn chế độ học ở đầu màn hình Study: 🃏 thẻ lật | ⌨️ gõ chữ
 function stModeHtml() {
   const m = opt.stMode || 'card';
-  return `<div class="seg">${[['card', '🃏 Cards'], ['write', '✍️ Write'], ['type', '⌨️ Type']].map(([k, l]) =>
+  return `<div class="seg">${[['card', '🃏 Cards'], ['type', '⌨️ Type']].map(([k, l]) =>
     `<button class="${m === k ? 'on' : ''}" data-m="${k}">${l}</button>`).join('')}</div>`;
 }
 function bindStMode(t, sub) {
@@ -2448,12 +2825,10 @@ function bindStMode(t, sub) {
   });
 }
 
-// ===== Học: viết tay (tự xem đáp án) / gõ chữ (app chấm, chạy offline) =====
-// opt.stMode: 'write' viết tay lên khung trắng, không chấm | 'type' gõ bàn phím, so với từ đáp án
+// ===== Học: gõ chữ (app chấm, chạy offline) =====
 // opt.stAsk : 'say' nghe từ rồi viết | 'vi' nhìn nghĩa tiếng Việt rồi viết
-// st.res: {id từ: true / false} kết quả lần kiểm tra đầu tiên của mỗi từ (chế độ gõ chữ)
+// st.res: {id từ: true / false} kết quả lần kiểm tra đầu tiên của mỗi từ
 function renderPractice(t, sub, box, words) {
-  const typing = opt.stMode === 'type';
   if (!st.res) st.res = {};
   const opts = `${stModeHtml()}
     <div class="opts">
@@ -2466,7 +2841,7 @@ function renderPractice(t, sub, box, words) {
   let body;
   if (!n) {
     body = `<div class="done"><div class="big">🎉</div><p>${opt.onlyNew ? 'You have learned all the words in this topic!' : 'This topic has no words yet.'}</p></div>`;
-  } else if (!w && typing) {
+  } else if (!w) {
     // Hết lượt gõ chữ: điểm + danh sách từ sai để ôn lại
     const ok = st.ids.filter(id => st.res[id]).length;
     const bad = st.ids.filter(id => st.res[id] === false).map(id => words.find(x => x.id === id)).filter(Boolean);
@@ -2475,9 +2850,6 @@ function renderPractice(t, sub, box, words) {
         ${x.ipa ? `<span class="ipa">${esc(x.ipa)}</span>` : ''}<div class="muted">${esc(x.vi)}</div></div></li>`).join('')}</ul>
         <button class="btn primary" id="retry">Retry wrong words (${bad.length})</button> ` : ''}
       <button class="btn ${bad.length ? '' : 'primary'}" id="again">Study again</button></div>`;
-  } else if (!w) {
-    body = `<div class="done"><div class="big">🎉 Done!</div><p>You have gone through all ${n} words.</p>
-      <button class="btn primary" id="again">Study again</button></div>`;
   } else {
     // Đề bài: nghe từ (nút loa to) hoặc nghĩa tiếng Việt. Không hiện chữ tiếng Anh.
     const ask = opt.stAsk === 'vi'
@@ -2486,14 +2858,11 @@ function renderPractice(t, sub, box, words) {
     body = `
       <p class="prog">${st.i + 1} / ${n}</p>
       <div class="card pask">${ask}</div>
-      ${typing
-        ? `<form class="tform" id="tf"><input id="ti" placeholder="Type the word…" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="go">
-           <button class="btn primary">Check</button></form>`
-        : `<div class="pad" id="padBox"><canvas id="pad"></canvas><span class="padhint">✍️ Write here</span><button class="padclr" id="clr">✕ Clear</button></div>`}
-      <div id="ans" ${typing ? '' : 'hidden'}></div>
+      <form class="tform" id="tf"><input id="ti" placeholder="Type the word…" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="go">
+        <button class="btn primary">Check</button></form>
+      <div id="ans"></div>
       <div class="row row3">
         <button class="btn grow" id="prev" ${st.i ? '' : 'disabled'}>◀ Prev</button>
-        ${typing ? '' : '<button class="btn grow" id="show">👁 Answer</button>'}
         <button class="btn grow primary" id="next">Next ▶</button>
       </div>`;
   }
@@ -2542,12 +2911,6 @@ function renderPractice(t, sub, box, words) {
     };
   };
 
-  if (!typing) { // Viết tay: không chấm, bấm 👁 Answer để tự so
-    const clear = initPad($('#pad'));
-    $('#clr').onclick = clear;
-    $('#show').onclick = () => { if (ans.hidden) { showAns(); speak(w.en); } else ans.hidden = true; };
-    return;
-  }
   // Gõ chữ: so với đáp án (không phân biệt hoa / thường, dấu cách thừa, dấu câu). Đúng rồi bấm Enter lần nữa để sang từ sau.
   const ti = $('#ti');
   let passed = null;
@@ -2594,33 +2957,6 @@ function diffHtml(a, b) {
   }
   const paint = (s, k, c) => [...s].map((ch, i) => k[i] ? esc(ch) : `<mark class="${c}">${ch === ' ' ? '&nbsp;' : esc(ch)}</mark>`).join('');
   return [paint(a, ka, 'dx'), paint(b, kb, 'dy')];
-}
-// Khung viết tay: vẽ theo ngón tay / bút (pointer events). Trả về hàm xoá khung.
-function initPad(cv) {
-  const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
-  cv.width = r.width * dpr; cv.height = r.height * dpr;
-  const g = cv.getContext('2d');
-  g.scale(dpr, dpr);
-  g.lineWidth = 4; g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = g.fillStyle = '#1a1d24';
-  const box = cv.parentNode, pt = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
-  let last = null;
-  cv.onpointerdown = e => {
-    e.preventDefault();
-    cv.setPointerCapture(e.pointerId);
-    last = pt(e);
-    g.beginPath(); g.arc(last[0], last[1], 2, 0, 7); g.fill(); // chấm 1 điểm (dấu chấm của i, j)
-    box.classList.add('used');
-  };
-  cv.onpointermove = e => {
-    if (!last) return;
-    for (const ev of (e.getCoalescedEvents ? e.getCoalescedEvents() : [e])) { // lấy đủ các điểm để nét mượt
-      const p = pt(ev);
-      g.beginPath(); g.moveTo(last[0], last[1]); g.lineTo(p[0], p[1]); g.stroke();
-      last = p;
-    }
-  };
-  cv.onpointerup = cv.onpointercancel = () => { last = null; };
-  return () => { g.clearRect(0, 0, r.width, r.height); box.classList.remove('used'); };
 }
 
 // ===== Hội thoại: danh sách chủ đề =====
@@ -3191,6 +3527,11 @@ function plStop() {
 
 // Gọi trong thao tác bấm của người dùng để iPhone cho phép phát âm thanh
 function plStart(k) {
+  if (pkActive()) { // 🎧 Pocket đang phát: nhảy tới từ k trong file (ngoài phạm vi file thì dừng Pocket, nghe như thường)
+    const j = k - pk.base;
+    if (j >= 0 && j < pk.marks.length) { pk.aud.currentTime = pk.marks[j]; pk.aud.play(); return; }
+    pkStop();
+  }
   unlockAudio();
   plStop();
   if ('speechSynthesis' in window) speechSynthesis.speak(new SpeechSynthesisUtterance(' '));
@@ -3222,7 +3563,10 @@ function plSetCur(k, scroll) {
   const el = plRow(k);
   if (!el) return;
   el.classList.add('cur');
-  if (scroll) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  if (!scroll) return;
+  // Dòng ở gần: cuộn mượt. Ở xa (kéo thanh vị trí, danh sách dài): nhảy thẳng tới, vì cuộn mượt quãng dài hay dừng sai chỗ
+  const box = $('#plist'), d = Math.abs(el.getBoundingClientRect().top - box.getBoundingClientRect().top);
+  el.scrollIntoView({ block: 'center', behavior: d < box.clientHeight * 2 ? 'smooth' : 'auto' });
 }
 
 function plUpdate() {
@@ -3231,10 +3575,11 @@ function plUpdate() {
   const n = pl.items.length;
   pos.textContent = n ? `${pl.i + 1} / ${n}` : '0 / 0';
   $('#lsSeek').value = pl.i + 1;
-  $('#lsPlay').innerHTML = pl.playing ? ICON_PAUSE : ICON_PLAY;
+  $('#lsPlay').innerHTML = (pkActive() ? !pk.aud.paused : pl.playing) ? ICON_PAUSE : ICON_PLAY;
 }
 
 function plMove(d) {
+  if (pkActive()) { pkJump(d); return; }
   const k = Math.min(Math.max(pl.i + d, 0), pl.items.length - 1);
   if (pl.playing) plStart(k);
   else { plSetCur(k, true); plUpdate(); }
@@ -3276,11 +3621,13 @@ function plBind() {
     plUpdate();
   };
   seek.onchange = () => {
+    if (pkActive()) { plStart(pl.i); return; } // 🎧 Pocket: nhảy tới từ đã chọn trong file
     if (pl.resume) { pl.resume = false; plStart(pl.i); }
   };
   $('#lsPrev').onclick = () => plMove(-1);
   $('#lsNext').onclick = () => plMove(1);
   $('#lsPlay').onclick = () => {
+    if (pkActive()) { if (pk.aud.paused) pk.aud.play(); else pk.aud.pause(); return; }
     if (pl.playing) { plStop(); plUpdate(); }
     else plStart(pl.done ? 0 : pl.i);
   };
@@ -3353,15 +3700,17 @@ function renderListen(scope) {
   const [tid, sid] = scope ? scope.split('/') : [];
   setBar('Listen', scope ? 't/' + scope : 'v', []);
   const shuf = !!opt.lsShuffle;
-  if (!pl || pl.kind !== 'l' || pl.key !== scope || pl.shuf !== shuf) {
+  const onlyNew = !!opt.lsNew; // Not learned only: bỏ qua từ đã đánh dấu thuộc
+  if (!pl || pl.kind !== 'l' || pl.key !== scope || pl.shuf !== shuf || pl.onlyNew !== onlyNew) {
     if (pl) plStop();
+    pkStop(); // danh sách mới: file 🎧 Pocket cũ không còn đúng
     const items = [];
     db.topics.filter(t => !tid || t.id === tid).forEach(t => {
       // Mỗi nhóm: từ nằm thẳng trong chủ đề, rồi từng chủ đề con. Sang nhóm khác thì kêu "ting".
       const groups = [{ id: t.id, name: t.name, words: t.words }]
         .concat((t.subs || []).map(s => ({ id: s.id, name: t.name + ' › ' + s.name, words: s.words })));
       groups.filter(g => !sid || g.id === sid).forEach(g => {
-        g.words.forEach(w => items.push({ tid: g.id, tname: g.name, tc: tcClass(t), w }));
+        g.words.forEach(w => { if (!onlyNew || !w.learned) items.push({ tid: g.id, tname: g.name, tc: tcClass(t), w }); });
       });
     });
     // Shuffle: xáo trộn thứ tự (dùng cho mọi kiểu nghe). Các chủ đề trộn lẫn nên bỏ dòng tên chủ đề và tiếng "ting".
@@ -3369,7 +3718,7 @@ function renderListen(scope) {
       const j = Math.floor(Math.random() * (i + 1));
       [items[i], items[j]] = [items[j], items[i]];
     }
-    pl = { kind: 'l', key: scope, shuf, items, i: 0, playing: false, done: false, resume: false, token: 0, run: runVocab };
+    pl = { kind: 'l', key: scope, shuf, onlyNew, items, i: 0, playing: false, done: false, resume: false, token: 0, run: runVocab };
   }
   const n = pl.items.length;
   const m = opt.lsMode || 'ex'; // ex: từ + câu ví dụ | ev: tiếng Anh → tiếng Việt | ve: tiếng Việt → tiếng Anh
@@ -3395,7 +3744,9 @@ function renderListen(scope) {
         ${[0.7, 0.9, 1].map(r => `<option value="${r}" ${r === opt.lsRate ? 'selected' : ''}>${r.toFixed(1)}x</option>`).join('')}
       </select></label>
       <button class="chip ${shuf ? 'on' : ''}" id="lsShuf">Shuffle</button>
-      ${kkOn() ? '<button class="chip" id="kkPrep">⚡ Prepare AI audio</button>' : ''}
+      <button class="chip ${onlyNew ? 'on' : ''}" id="lsNew">Not learned only</button>
+      ${n ? '<button class="chip" id="kkPrep">⚡ Prepare AI audio</button>' : ''}
+      ${n ? '<button class="chip" id="lsPocket">🎧 Pocket</button>' : ''}
       ${m === 'ex'
         ? (pl.items.some(it => it.w.exvi) ? exviChipHtml() : '')
         : `<label>Pause <select id="lsGap">${[1, 2, 3].map(s => `<option value="${s}" ${s === (opt.lsGap || 2) ? 'selected' : ''}>${s} s</option>`).join('')}</select></label>`}
@@ -3410,28 +3761,30 @@ function renderListen(scope) {
         ${m === 'ex' && it.w.ex ? partHtml('ex', it.w.ex) : ''}
         ${m === 'ex' && it.w.exvi ? `<div class="exvi">${esc(it.w.exvi)}</div>` : ''}
       </div>`;
-    }).join('') : '<p class="empty">No words to listen to.</p>'}</div>
+    }).join('') : `<p class="empty">${onlyNew ? 'All words here are learned 🎉' : 'No words to listen to.'}</p>`}</div>
     ${plBarHtml(n)}`;
   bindExviChip();
   $('#lsScope').onchange = e => { location.hash = e.target.value ? 'l/' + e.target.value : 'l'; };
-  $('#lsRate').onchange = e => { opt.lsRate = parseFloat(e.target.value); saveOpt(); };
+  $('#lsRate').onchange = e => { opt.lsRate = parseFloat(e.target.value); saveOpt(); prepChip(); }; // âm thanh lưu theo tốc độ: đếm lại
   const gap = $('#lsGap');
   if (gap) gap.onchange = e => { opt.lsGap = +e.target.value; saveOpt(); };
-  // ⚡ Prepare AI audio: tạo sẵn giọng AI cho tất cả từ (và câu ví dụ ở kiểu Word + ex.) trong danh sách. Bấm lần nữa để dừng.
+  // ⚡ Prepare AI audio: tạo sẵn âm thanh (tiếng Anh + tiếng Việt) cho cả danh sách. Bấm lần nữa để dừng (phần đã tạo được giữ lại).
   const prep = $('#kkPrep');
-  if (prep) prep.onclick = async () => {
-    if (prep.dataset.run) { prep.dataset.stop = '1'; return; }
+  if (prep) prep.onclick = () => {
+    if (prepBusy) { prepBusy.stop = true; return; }
     if (pl.playing) { plStop(); plUpdate(); }
-    const list = [];
-    pl.items.forEach(it => { list.push([it.w.en, 'V']); if (m === 'ex' && it.w.ex) list.push([it.w.ex, 'V']); });
-    prep.dataset.run = '1';
-    const done = await kkPrepare(list, (k, n) => { prep.textContent = `⚡ ${k} / ${n} (tap to stop)`; }, () => !!prep.dataset.stop);
-    delete prep.dataset.run; delete prep.dataset.stop;
-    prep.textContent = done ? '✓ AI audio ready' : '⚡ Prepare AI audio';
+    prepRun();
   };
+  prepChip();
   // Bật / tắt Shuffle: dừng đọc, xếp lại danh sách (bật lại thì xáo thứ tự mới), nghe lại từ đầu
   $('#lsShuf').onclick = () => {
     opt.lsShuffle = !opt.lsShuffle;
+    saveOpt();
+    if (pl.playing) plStop();
+    renderListen(scope);
+  };
+  $('#lsNew').onclick = () => {
+    opt.lsNew = !opt.lsNew;
     saveOpt();
     if (pl.playing) plStop();
     renderListen(scope);
@@ -3442,8 +3795,31 @@ function renderListen(scope) {
     opt.lsMode = b.dataset.lm;
     saveOpt();
     if (pl.playing) plStop();
+    pkStop(); // file 🎧 Pocket đã tạo theo kiểu nghe cũ
     renderListen(scope);
   });
+  // 🎧 Pocket: tạo cả danh sách thành 1 file âm thanh rồi phát (tắt màn hình vẫn nghe được).
+  // Đang tạo: bấm để dừng (phát phần đã tạo xong). Đang phát: bấm để tắt Pocket.
+  const pkb = $('#lsPocket');
+  if (pkb) pkb.onclick = async () => {
+    if (pkBusy) { pkBusy.stop = true; return; }
+    if (pkActive()) { pkStop(); return; }
+    if (pl.playing) { plStop(); plUpdate(); }
+    pkUnlock(); // trong thao tác bấm: để iPhone cho phát khi tạo xong
+    const st = pkBusy = { stop: false, text: 'Preparing…' };
+    const sel = $('#lsScope'), title = (sel ? sel.options[sel.selectedIndex].text : 'All topics') + ' · ' +
+      { ex: 'Word + ex.', ev: 'EN → VI', ve: 'VI → EN' }[opt.lsMode || 'ex'];
+    const myPl = pl;
+    keepAwake(true); // đang tạo thì giữ màn hình sáng (tắt màn hình thì việc tạo bị dừng)
+    let r = null;
+    try { r = await pkBuild(st); } catch (e) { toast(String((e && e.message) || e)); }
+    pkBusy = null;
+    keepAwake(false);
+    pkChip();
+    if (!r || pl !== myPl) return;
+    try { await pkPlay(r, title); } catch (e) { toast('Ready — tap ▶ to play'); plUpdate(); }
+  };
+  pkChip();
   plBind();
 }
 
@@ -4075,7 +4451,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('./sw.js');
 }
 render();
-if (opt.kokoro) setTimeout(kkLoad, 800); // giọng AI đang bật: nạp mô hình (đã lưu trong máy thì không tải lại)
+setTimeout(kkLoad, 800); // nạp giọng AI ở luồng riêng (đã lưu trong máy thì không tải lại)
 </script>
 </body>
 </html>

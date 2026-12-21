@@ -1,9 +1,10 @@
 // Service Worker: lưu các file của web vào máy để dùng khi không có mạng.
 // Có mạng thì luôn lấy bản mới nhất từ server, nên khi sửa web chỉ cần upload đè file (không cần đổi CACHE).
 const CACHE = 'tuvung-v2';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
-// Thư viện giọng AI Kokoro (kokoro-js và file chạy mô hình, tải từ cdn.jsdelivr.net): lưu lại để dùng offline.
-// File mô hình (huggingface.co) do chính thư viện tự lưu trong cache 'transformers-cache'.
+const FILES = ['./', './index.html', './kk-worker.js', './vi-worker.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+// Thư viện giọng AI Kokoro / Piper (tải từ cdn.jsdelivr.net): lưu lại để dùng offline.
+// File mô hình (huggingface.co) do chính thư viện tự lưu trong cache 'transformers-cache' (Kokoro) / 'myel-piper-v1' (Piper).
+// Dữ liệu phiên âm của Piper (piper-wasm, ~16 MB) cũng do vi-worker.js tự lưu → ở đây không lưu thêm bản thứ 2.
 const LIB = 'tuvung-lib-v1';
 
 self.addEventListener('install', e => {
@@ -24,7 +25,8 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
-  if (url.hostname === 'cdn.jsdelivr.net') { // thư viện Kokoro: có bản đã lưu thì dùng luôn (bản cố định theo số phiên bản)
+  if (url.hostname === 'cdn.jsdelivr.net' && url.pathname.includes('/piper-wasm@')) return;
+  if (url.hostname === 'cdn.jsdelivr.net') { // thư viện Kokoro / Piper: có bản đã lưu thì dùng luôn (bản cố định theo số phiên bản)
     e.respondWith(caches.open(LIB).then(c => c.match(e.request).then(hit => hit || fetch(e.request).then(r => {
       if (r.ok) c.put(e.request, r.clone());
       return r;
