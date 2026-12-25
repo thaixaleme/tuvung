@@ -1422,16 +1422,18 @@ function unlockAudio() {
 // iPhone (iOS 17+): khai báo app là "phát media" để vẫn có tiếng khi bật chế độ im lặng
 // và để âm thanh được chuyển ra tai nghe (AirPods) như app nghe nhạc. iOS cũ: không có tác dụng.
 if (navigator.audioSession) { try { navigator.audioSession.type = 'playback'; } catch (e) {} }
-// Quay lại app (từ nền, sau khi đổi tai nghe): iPhone có thể ngắt hẳn bộ phát âm thanh và không cho bật lại.
-// Bộ phát không chạy thì bỏ đi, lần bấm nghe tiếp theo unlockAudio() tạo bộ mới. Xóa luôn hàng chờ đọc của máy (hay bị kẹt).
+// Bỏ bộ phát âm thanh hiện tại, lần bấm nghe tiếp theo unlockAudio() tạo bộ mới.
+function dropAudio() {
+  const old = actx;
+  actx = null;
+  if (old && old.state !== 'closed') { try { old.close().catch(() => {}); } catch (e) {} }
+}
+// Quay lại app (từ nền, sau khi xem YouTube, đổi tai nghe): iPhone có thể đã ngắt hẳn bộ phát mà vẫn báo 'running',
+// hoặc báo trễ → luôn bỏ bộ cũ, không xem state. Xóa luôn hàng chờ đọc của máy (hay bị kẹt).
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   if ('speechSynthesis' in window) speechSynthesis.cancel();
-  if (actx && actx.state !== 'running') {
-    const old = actx;
-    actx = null;
-    try { old.close(); } catch (e) {}
-  }
+  dropAudio();
 });
 function ding() {
   if (!actx) return;
@@ -1592,15 +1594,18 @@ function kkStop() {
   kkTok++;
   if (kkSrc) { try { kkSrc.stop(); } catch (e) {} kkSrc = null; }
 }
-function kkPlay(a) {
+// Sau 0,7 giây mà đồng hồ của bộ phát không chạy (bộ phát hỏng, không ra tiếng): tạo bộ mới, phát lại 1 lần (again).
+function kkPlay(a, again) {
   return new Promise(res => {
     unlockAudio();
     if (!actx) { res(); return; }
-    let s = null, done = false, guard = null;
+    const c = actx, t0 = c.currentTime, tok = kkTok;
+    let s = null, done = false, guard = null, chk = null;
     const fin = () => {
       if (done) return;
       done = true;
       clearTimeout(guard);
+      clearTimeout(chk);
       if (kkSrc === s) kkSrc = null;
       res();
     };
@@ -1615,6 +1620,14 @@ function kkPlay(a) {
       s.onended = fin;
       kkSrc = s;
       guard = setTimeout(fin, f.length / a.sr * 1000 + 1500);
+      chk = setTimeout(() => {
+        if (done || c.currentTime > t0) return; // đang phát bình thường
+        if (tok !== kkTok) { fin(); return; } // người dùng đã dừng / nghe câu khác
+        clearTimeout(guard);
+        if (actx === c) dropAudio();
+        if (again) { toast('No sound – tap again'); fin(); }
+        else kkPlay(a, true).then(fin);
+      }, 700);
       s.start();
     } catch (e) { fin(); }
   });
